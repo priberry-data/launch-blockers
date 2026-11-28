@@ -114,7 +114,7 @@ Every pattern below is tied to a dated public incident or study, or to the platf
 
 **Fix prompt** (paste into Lovable, Bolt, Cursor, Claude Code or your builder):
 
-> Find every API key or secret my frontend code uses (anything with a VITE_, NEXT_PUBLIC_, REACT_APP_ or EXPO_PUBLIC_ prefix, and anything pasted directly into code). Move each call that needs a secret into a backend function (a Supabase Edge Function or a server route) that checks the user is signed in, read the key there from a secret, and confirm the key no longer appears in the built frontend. List the keys I must revoke and replace, because they've already been public.
+> Find every API key or secret my frontend code uses (anything with a VITE_, NEXT_PUBLIC_, REACT_APP_ or EXPO_PUBLIC_ prefix, and anything pasted directly into code). Don't show me the values. First, list the keys I must revoke and replace right now, and where to do it for each, because they've already been public: moving the code doesn't make a leaked key safe again. Then move each call that needs a secret into a backend function (a Supabase Edge Function or a server route) that checks the user is signed in, read the new key there from a secret, and confirm no key appears in the built frontend (dist/ or build/).
 
 **On the record:**
 - **2026-02-12, About 3,000 websites exposing ChatGPT keys.** Cyble found about 3,000 public websites exposing ChatGPT API keys in client-side JavaScript. *(Cyble documents no measured bills for these keys.)* [Cyble](https://cyble.com/blog/when-ai-secrets-go-public-chatgpt/)
@@ -135,7 +135,7 @@ Every pattern below is tied to a dated public incident or study, or to the platf
 
 **Fix prompt** (paste into Lovable, Bolt, Cursor, Claude Code or your builder):
 
-> Check whether my Supabase service_role or secret key is used anywhere in frontend code or has a public prefix. If so, remove it from the frontend, use the publishable (anon) key there instead, and move anything that truly needs admin rights into an Edge Function that checks who's calling. Then tell me to rotate the key in the Supabase dashboard, because it's been public.
+> Check whether my Supabase service_role or secret key is used anywhere in frontend code or has a public prefix. Don't show me the value. If it is, first tell me to rotate the key in the Supabase dashboard now, before anything else: it's been public, and whoever has it can read and change the whole database until it's replaced. Then remove it from the frontend, use the publishable (anon) key there instead, move anything that truly needs admin rights into an Edge Function that checks who's calling, and confirm the key no longer appears in the built frontend.
 
 **On the record:**
 - **Rule:** [Supabase docs: API keys](https://supabase.com/docs/guides/api/api-keys)
@@ -153,7 +153,7 @@ Every pattern below is tied to a dated public incident or study, or to the platf
 
 **Fix prompt** (paste into Lovable, Bolt, Cursor, Claude Code or your builder):
 
-> Check whether any .env file or hardcoded key is tracked by git. If so, remove it from version control without deleting my local copy (git rm --cached), add it to .gitignore, create an .env.example with names only, and list every key that was exposed so I can revoke and replace each one.
+> Check whether any .env file or hardcoded key is tracked by git. Don't show me the values. If so, first list every key that was exposed and where to revoke and replace each one, and tell me to do that now: removing the file doesn't remove it from git history. Then remove it from version control without deleting my local copy (git rm --cached), add it to .gitignore, and create an .env.example with names only.
 
 **On the record:**
 - **2026-02-12, 5,000+ GitHub repositories with OpenAI keys committed.** Cyble reported over 5,000 public GitHub repositories with hardcoded OpenAI keys. *(These were keys hardcoded in committed code, not necessarily .env files; the exposure is the same.)* [Cyble](https://cyble.com/blog/when-ai-secrets-go-public-chatgpt/)

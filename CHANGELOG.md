@@ -1,6 +1,11 @@
 # Changelog
 
-## 0.2.1 (unreleased)
+## 0.2.2 (unreleased: publish with scripts/release.sh, which pins greenlitlab 0.5.2)
+
+- Uses greenlitlab 0.5.2. `launch-blockers check` now finds keys and Supabase service_role tokens baked into the built app (`dist/`, `build/`, `out/`, `.next/static`). Those are the files that ship to visitors, and a `VITE_` or `NEXT_PUBLIC_` variable is swapped for its value there.
+- **Rotate first.** The fix prompts for a secret in the frontend, a service_role key in the browser, and a committed `.env` now start by telling you to revoke and replace the key. Moving the code doesn't make a leaked key safe again.
+
+## 0.2.1
 
 - Uses greenlitlab 0.5.1: far fewer false alarms on real projects. It was hand-checked against public Lovable apps on GitHub, and 90% of the findings checked were real. See greenlitlab's changelog for each fix.
 - A login secret that only falls back to a fixed value when the environment variable is missing is reported as its own finding, linked to the same replay.
