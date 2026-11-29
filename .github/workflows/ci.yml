@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - name: Install
-        run: npm ci --ignore-scripts --no-audit --no-fund
+        run: npm install --ignore-scripts --no-audit --no-fund # no lockfile here; the one dependency is pinned
       - name: Test
         run: npm test
       - name: Deploy guard, run as Claude Code runs it
