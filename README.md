@@ -32,6 +32,8 @@ launch-blockers · BLOCKED
 | Not a developer (Lovable, Bolt, Base44) | Open [PLAYBOOK.md](PLAYBOOK.md) and paste each fix prompt into your builder | 10 minutes |
 | Wondering if your live app leaks right now | `npx greenlitlab yourapp.com --mine` (your own app only) | 2 minutes |
 
+A key already leaked? See [KEY-PANIC.md](KEY-PANIC.md): revoke it first, then fix the code.
+
 ## Why this exists
 
 - **About 1 in 5** public Lovable projects on GitHub would ship a leak: this check flagged 25% of 1,167 drawn at random, and a hand-check found a real leak in 30 of 36 flagged apps. No app is named ([the study](https://priberry.com/research/lovable-leaks/), Priberry, Nov 2026).

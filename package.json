@@ -13,6 +13,7 @@
     "skill",
     "README.md",
     "PLAYBOOK.md",
+    "KEY-PANIC.md",
     "LICENSE"
   ],
   "engines": {
@@ -23,7 +24,8 @@
     "test": "node --test test/*.test.mjs",
     "site": "node scripts/build.mjs && node scripts/site.mjs",
     "sim": "node scripts/sim-data.mjs",
-    "cards": "node scripts/sim-cards.mjs"
+    "cards": "node scripts/sim-cards.mjs",
+    "key-panic-md": "node scripts/key-panic-md.mjs"
   },
   "dependencies": {
     "greenlitlab": "0.5.1"
