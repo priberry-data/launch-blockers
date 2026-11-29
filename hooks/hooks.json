@@ -1,0 +1,17 @@
+{
+  "description": "launch-blockers deploy guard: checks the project before a deploy command runs",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/launch-blockers/guard.mjs\" || { echo 'launch-blockers: the deploy guard could not run (is node on PATH?), so this command is held. To turn the guard off, disable the launch-blockers plugin in /plugin.' >&2; exit 2; }",
+            "timeout": 120
+          }
+        ]
+      }
+    ]
+  }
+}

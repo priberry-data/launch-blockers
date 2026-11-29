@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.3
+
+- **The 1-in-5 File.** [rules/AGENTS.md](rules/AGENTS.md): about 50 lines of security rules for your AI builder, from Priberry's studies of public Lovable apps (about 1 in 5 would leak data or keys). `npx launch-blockers rules` writes it into AGENTS.md; `--claude` into CLAUDE.md, `--cursor` into .cursor/rules/launch-blockers.mdc, `--print` to stdout for Lovable Knowledge or .windsurfrules. It lives between two markers: a re-run replaces that block and never touches anything else in the file.
+- **`npx launch-blockers panic <provider>`**: the Key Panic steps for one provider, in order, in plain text. `panic` alone lists the 18 providers.
+- **Claude Code plugin.** `.claude-plugin/plugin.json` bundles the skill and the deploy guard (`hooks/hooks.json`, the same PreToolUse entry `install` writes), with the guard's own copy of the check in `hooks/launch-blockers/`, since a plugin arrives without `node_modules`. Passes `claude plugin validate`.
+- Uses greenlitlab ^0.5.2: keys and service_role tokens baked into the built app (`dist/`, `build/`, `out/`, `.next/static`) are found too.
+
 ## 0.2.2 (29 November 2026)
 
 - **Rotate first.** The fix prompts for a secret in the frontend, a service_role key in the browser, and a committed `.env` now start by telling you to revoke and replace the key. Moving the code doesn't make a leaked key safe again.

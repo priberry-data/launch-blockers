@@ -1,6 +1,6 @@
 {
   "name": "launch-blockers",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "The documented ways AI-built apps leak their users' data, each backed by a public incident or the platform's own rule, with a fix prompt, an agent skill that checks your project, and a guard that stops the deploy when it finds one.",
   "type": "module",
   "bin": {
@@ -11,6 +11,9 @@
     "src",
     "data",
     "skill",
+    "rules",
+    "hooks",
+    ".claude-plugin",
     "README.md",
     "PLAYBOOK.md",
     "KEY-PANIC.md",
@@ -25,10 +28,11 @@
     "site": "node scripts/build.mjs && node scripts/site.mjs",
     "sim": "node scripts/sim-data.mjs",
     "cards": "node scripts/sim-cards.mjs",
-    "key-panic-md": "node scripts/key-panic-md.mjs"
+    "key-panic-md": "node scripts/key-panic-md.mjs",
+    "plugin": "node scripts/plugin.mjs"
   },
   "dependencies": {
-    "greenlitlab": "0.5.1"
+    "greenlitlab": "^0.5.2"
   },
   "license": "Apache-2.0",
   "keywords": [

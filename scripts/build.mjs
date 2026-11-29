@@ -90,6 +90,9 @@ Then tell the user to run \`npx greenlitlab <their-app-url> --mine\` on their ow
 
 ## 4. Report
 Finish with a short table: each of the ${N} patterns, and whether it's blocked, clear, not applicable or not checked. Put anything blocked first, with the fix you propose. End with one line: what still can't be checked from here.
+
+---
+Launch Blockers is one of Priberry's five free tools: Launch Blockers, Greenlit, Crumple, Tare and MarkOS (an AI exec team on your own computer).
 `,
 );
 

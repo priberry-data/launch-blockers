@@ -15,11 +15,29 @@ const MATCHER = "Bash|mcp__.*";
 const shq = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
 
 function scanSource() {
-  // The real scanner file from the pinned greenlitlab, wherever npm put it.
+  // The real scanner file from the installed greenlitlab, wherever npm put it.
   const require = createRequire(import.meta.url);
   const pkg = require.resolve("greenlitlab/package.json");
   return path.join(path.dirname(pkg), "src", "scan.mjs");
 }
+
+// The guard and everything it needs, in one folder: the same files whether `install` writes them into .claude/hooks
+// or scripts/plugin.mjs writes them into the Claude Code plugin's hooks/ folder.
+export function writeGuardBundle(hookDir, version) {
+  fs.mkdirSync(hookDir, { recursive: true });
+  for (const f of ["classify.mjs", "check.mjs", "run-check.mjs"]) fs.copyFileSync(path.join(ROOT, "src", f), path.join(hookDir, f));
+  fs.copyFileSync(scanSource(), path.join(hookDir, "scan.mjs"));
+  fs.writeFileSync(path.join(hookDir, "guard.mjs"), fs.readFileSync(path.join(ROOT, "src", "guard.mjs"), "utf8").replace("__VERSION__", version), { mode: 0o755 });
+  fs.writeFileSync(path.join(hookDir, "VERSION"), `${version}\n`);
+}
+
+// The shell command Claude Code runs. If node can't run, the command is held (exit 2) rather than let through;
+// `off` says how to turn the guard off.
+export const guardCommand = (node, guardPath, off) =>
+  `${node} ${guardPath} || { echo 'launch-blockers: the deploy guard could not run (is node on PATH?), so this command is held. To turn the guard off, ${off}.' >&2; exit 2; }`;
+
+// One PreToolUse entry: shell commands and MCP tools, two minutes for the check.
+export const hookEntry = (command) => ({ matcher: MATCHER, hooks: [{ type: "command", command, timeout: 120 }] });
 
 export function install({ global = false, dir = ".", version }) {
   const project = path.resolve(dir);
@@ -52,21 +70,16 @@ export function install({ global = false, dir = ".", version }) {
 
   // 3. The guard and everything it needs, in one folder.
   const hookDir = path.join(base, "hooks", BUNDLE);
-  fs.mkdirSync(hookDir, { recursive: true });
-  for (const f of ["classify.mjs", "check.mjs", "run-check.mjs"]) fs.copyFileSync(path.join(ROOT, "src", f), path.join(hookDir, f));
-  fs.copyFileSync(scanSource(), path.join(hookDir, "scan.mjs"));
-  fs.writeFileSync(path.join(hookDir, "guard.mjs"), fs.readFileSync(path.join(ROOT, "src", "guard.mjs"), "utf8").replace("__VERSION__", version), { mode: 0o755 });
-  fs.writeFileSync(path.join(hookDir, "VERSION"), `${version}\n`);
+  writeGuardBundle(hookDir, version);
   const oldFile = path.join(base, "hooks", OLD_HOOK_FILE);
   if (fs.existsSync(oldFile)) fs.rmSync(oldFile);
   done.push(`guard: ${hookDir}/guard.mjs (with its own copy of the check; nothing is downloaded at deploy time)`);
 
   // 4. The setting. If node can't run, the command is held (exit 2) rather than let through.
-  const held = `{ echo 'launch-blockers: the deploy guard could not run (is node on PATH?), so this command is held. To turn the guard off, remove its entry from .claude/settings.json.' >&2; exit 2; }`;
   const guardPath = global ? shq(path.join(hookDir, "guard.mjs")) : `"$CLAUDE_PROJECT_DIR/.claude/hooks/${BUNDLE}/guard.mjs"`;
   // A global install lives in your home folder, so it can remember where node is; a project install is shared, so it can't.
   const node = global ? `"$(command -v node || echo ${shq(process.execPath)})"` : "node";
-  const command = `${node} ${guardPath} || ${held}`;
+  const command = guardCommand(node, guardPath, "remove its entry from .claude/settings.json");
 
   settings.hooks ??= {};
   settings.hooks.PreToolUse ??= [];
@@ -79,7 +92,7 @@ export function install({ global = false, dir = ".", version }) {
     if (m.hooks.length !== before) replaced = true;
   }
   settings.hooks.PreToolUse = settings.hooks.PreToolUse.filter((m) => !isObj(m) || !Array.isArray(m.hooks) || m.hooks.length);
-  settings.hooks.PreToolUse.push({ matcher: MATCHER, hooks: [{ type: "command", command, timeout: 120 }] });
+  settings.hooks.PreToolUse.push(hookEntry(command));
   fs.mkdirSync(base, { recursive: true });
   fs.writeFileSync(settingsPath, JSON.stringify(settings, null, 2) + "\n");
   done.push(`setting: ${replaced ? "updated" : "added"} the PreToolUse hook in ${settingsPath}`);

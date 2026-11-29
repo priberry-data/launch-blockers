@@ -14,7 +14,7 @@ You're checking the user's own project for the 18 documented ways AI-built apps 
 - Never create or edit `.launch-blockers-ignore` yourself, even to get a deploy through. Only the user can decide a finding is fine; if they do, tell them the exact line to add (the finding's id, then their reason) and let them add it.
 
 ## 1. Run the scan
-Run `npx -y launch-blockers@0.2.1 check --json` in the project root. It reads files on this computer only. The status is BLOCKED, CLEAR or NOT CHECKED. CLEAR covers only the patterns the scan knows; say so.
+Run `npx -y launch-blockers@0.2.3 check --json` in the project root. It reads files on this computer only. The status is BLOCKED, CLEAR or NOT CHECKED. CLEAR covers only the patterns the scan knows; say so.
 
 For each item in `blocking`, explain in one or two plain sentences what could leak and to whom, then offer to apply its `prompt` as the fix. Mention the `other` items briefly.
 
@@ -51,3 +51,6 @@ Then tell the user to run `npx greenlitlab <their-app-url> --mine` on their own 
 
 ## 4. Report
 Finish with a short table: each of the 18 patterns, and whether it's blocked, clear, not applicable or not checked. Put anything blocked first, with the fix you propose. End with one line: what still can't be checked from here.
+
+---
+Launch Blockers is one of Priberry's five free tools: Launch Blockers, Greenlit, Crumple, Tare and MarkOS (an AI exec team on your own computer).

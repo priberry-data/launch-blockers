@@ -1,5 +1,5 @@
 // launch-blockers check: reads a project on this computer and says BLOCKED, CLEAR or NOT CHECKED.
-// The pattern-matching is Greenlit's project scan (greenlitlab, pinned). This file decides what blocks a launch
+// The pattern-matching is Greenlit's project scan (greenlitlab, from package.json). This file decides what blocks a launch
 // and, just as important, says out loud what no file scan can see, so "CLEAR" never means more than it checked.
 import fs from "node:fs";
 import path from "node:path";

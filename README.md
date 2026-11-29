@@ -32,7 +32,7 @@ launch-blockers · BLOCKED
 | Not a developer (Lovable, Bolt, Base44) | Open [PLAYBOOK.md](PLAYBOOK.md) and paste each fix prompt into your builder | 10 minutes |
 | Wondering if your live app leaks right now | `npx greenlitlab yourapp.com --mine` (your own app only) | 2 minutes |
 
-A key already leaked? See [KEY-PANIC.md](KEY-PANIC.md): revoke it first, then fix the code.
+A key already leaked? Run `npx launch-blockers panic <provider>` or see [KEY-PANIC.md](KEY-PANIC.md): revoke it first, then fix the code.
 
 ## Why this exists
 
@@ -87,6 +87,32 @@ Checked a finding yourself and it's fine (say, Row Level Security switched on in
 
 Use `--global` to install for every project. The skill is also written to `.agents/skills`, which Codex, Cursor, Gemini CLI and Copilot read; the deploy guard is for Claude Code today. Tested on macOS, Linux and Windows, with Node 20 and 24, on every push.
 
+## The 1-in-5 File: rules for your AI builder
+
+About 1 in 5 public Lovable apps would leak data or keys ([the study](https://priberry.com/research/lovable-leaks/)). [rules/AGENTS.md](rules/AGENTS.md) is about 50 lines of plain rules for your AI builder to follow before it writes code: row-level security with owner-scoped policies, no paid AI key in browser code, no service_role key in the client, a check on who is asking in every server function, and rotate a leaked key first.
+
+```text
+npx launch-blockers rules            # writes it into AGENTS.md (Codex, Cursor, Copilot and others read it)
+npx launch-blockers rules --claude   # into CLAUDE.md
+npx launch-blockers rules --cursor   # into .cursor/rules/launch-blockers.mdc
+npx launch-blockers rules --print    # to stdout: paste it into Lovable Knowledge or .windsurfrules
+```
+
+The rules go between two `launch-blockers` markers at the end of the file. Run it again to update them: the block is replaced, never added twice, and nothing outside the markers is touched.
+
+## A key leaked: panic
+
+```text
+npx launch-blockers panic            # the providers it knows
+npx launch-blockers panic openai     # where to revoke and replace the key, where to check usage, then the rest, in order
+```
+
+The same steps as [Key Panic](https://greenlit.priberry.com/blockers/key-panic/) and [KEY-PANIC.md](KEY-PANIC.md), each with the provider's own documentation.
+
+## Claude Code plugin
+
+This repository is also a Claude Code plugin ([.claude-plugin/plugin.json](.claude-plugin/plugin.json)): the launch-blockers skill and the same deploy guard as `install`, with its own copy of the check in [hooks/](hooks/). Load it from a copy of this repository with `claude --plugin-dir <folder>`. To turn the guard off, disable the plugin in `/plugin`.
+
 ## What it can't see
 
 A file scan reads your files. It can't see:
@@ -104,4 +130,12 @@ Open an issue with a public link: an incident write-up, a study, or the platform
 
 ## Made by Priberry
 
-The scanning is [Greenlit](https://github.com/priberry-data/greenlitlab)'s project scan. From the same team: [Crumple](https://github.com/priberry-data/crumplelab) crash-tests your AI coding agent setup, and [Tare](https://github.com/priberry-data/tarelab) cuts its token bill. Apache-2.0.
+The scanning is [Greenlit](https://github.com/priberry-data/greenlitlab)'s project scan. Priberry makes five free, open-source tools:
+
+- **Launch Blockers**: the leaks AI-built apps ship, checked in your code. `npx launch-blockers check`
+- **[Greenlit](https://github.com/priberry-data/greenlitlab)**: what a stranger can see in your live app. `npx greenlitlab`
+- **[Crumple](https://github.com/priberry-data/crumplelab)**: a crash-test lab for AI coding agents. `npx crumplelab attack`
+- **[Tare](https://github.com/priberry-data/tarelab)**: where your coding agent's tokens go. `npx tarelab`
+- **[MarkOS](https://markos.priberry.com)**: an AI exec team on your own computer.
+
+Apache-2.0.

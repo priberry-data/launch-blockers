@@ -60,3 +60,23 @@ code=$?
 set -e
 [ "$code" = 2 ] || fail "with no node on PATH the guard exited $code, not 2"
 echo "ok: held when node is missing"
+
+# The Claude Code plugin: the command from hooks/hooks.json, with CLAUDE_PLUGIN_ROOT pointing at a copy of the
+# plugin's hooks/ folder that has no node_modules near it (a plugin is fetched without them).
+mkdir -p "$work/plugin"
+cp -R "$ROOT/hooks" "$work/plugin/hooks"
+plugcmd=$(node -e 'process.stdout.write(require(process.argv[1]).hooks.PreToolUse[0].hooks[0].command)' "$(native "$ROOT/hooks/hooks.json")")
+for form in native posix; do
+  if [ "$form" = native ]; then P=$(native "$work/plugin"); L=$(native "$work/leaky"); else P="$work/plugin"; L="$work/leaky"; fi
+  [ "$form" = posix ] && [ "$P" = "$(native "$work/plugin")" ] && continue
+  json=$(node -e 'process.stdout.write(JSON.stringify({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "vercel --prod" }, cwd: process.argv[1] }))' "$L")
+  out=$(printf '%s' "$json" | (cd "$work" && CLAUDE_PLUGIN_ROOT="$P" CLAUDE_PROJECT_DIR="$L" bash -c "$plugcmd"))
+  [ "$(printf '%s' "$out" | decision)" = deny ] || fail "plugin ($form): vercel --prod on a leaky project wasn't refused: $out"
+  echo "ok: plugin guard ($form paths)"
+done
+set +e
+printf '%s' '{"tool_name":"Bash","tool_input":{"command":"vercel --prod"}}' | PATH=/nonexistent CLAUDE_PLUGIN_ROOT="$(native "$work/plugin")" "$BASH" -c "$plugcmd" 2>/dev/null
+code=$?
+set -e
+[ "$code" = 2 ] || fail "plugin: with no node on PATH the guard exited $code, not 2"
+echo "ok: plugin guard held when node is missing"

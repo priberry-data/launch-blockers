@@ -14,6 +14,10 @@ const HELP = `launch-blockers ${VERSION}: the ways AI-built apps leak their user
   npx launch-blockers install            add the skill and the deploy guard to Claude Code for this project
   npx launch-blockers install --global   the same, for every project
   npx launch-blockers list               every pattern, with the incident behind it
+  npx launch-blockers rules              write the 1-in-5 File (security rules for your AI builder) into AGENTS.md
+  npx launch-blockers rules --claude     the same, into CLAUDE.md (--cursor: .cursor/rules/launch-blockers.mdc)
+  npx launch-blockers rules --print      print the rules, to paste into Lovable Knowledge or .windsurfrules
+  npx launch-blockers panic <provider>   a key leaked: what to do, in order (panic alone lists the providers)
 
 Exit codes for check: 0 CLEAR, 1 BLOCKED, 3 NOT CHECKED, 2 a usage mistake or an error.
 Your code is read on this computer and never sent anywhere.`;
@@ -25,7 +29,7 @@ process.on("uncaughtException", (e) => {
 });
 let opt, positionals;
 try {
-  ({ values: opt, positionals } = parseArgs({ allowPositionals: true, options: { json: { type: "boolean" }, global: { type: "boolean" }, help: { type: "boolean", short: "h" }, version: { type: "boolean", short: "v" } } }));
+  ({ values: opt, positionals } = parseArgs({ allowPositionals: true, options: { json: { type: "boolean" }, global: { type: "boolean" }, claude: { type: "boolean" }, cursor: { type: "boolean" }, print: { type: "boolean" }, help: { type: "boolean", short: "h" }, version: { type: "boolean", short: "v" } } }));
 } catch (e) {
   console.error(`launch-blockers: ${e.message}\n\n${HELP}`);
   process.exit(2);
@@ -52,6 +56,34 @@ else if (cmd === "check") {
   const { patterns } = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "patterns.json"), "utf8"));
   if (opt.json) console.log(JSON.stringify(patterns, null, 2));
   else patterns.forEach((p, i) => console.log(`${String(i + 1).padStart(2)}. ${p.title}  [${p.severity}, ${p.detection}]\n    ${p.incidents.map((x) => `${x.date} ${x.title}`).join(" · ") || "rule: " + (p.rules[0]?.source_name || "")}`));
+} else if (cmd === "rules") {
+  const { writeRules, rulesText } = await import("../src/rules.mjs");
+  if (opt.claude && opt.cursor) {
+    console.error("launch-blockers: pick one of --claude and --cursor (run it twice for both)");
+    process.exitCode = 2;
+  } else if (opt.print) process.stdout.write(rulesText());
+  else {
+    try {
+      const { file, action } = writeRules({ dir: positionals[1] || ".", which: opt.claude ? "claude" : opt.cursor ? "cursor" : "agents" });
+      const said = { created: "wrote", added: "added the rules to the end of", updated: "updated the rules in", unchanged: "already up to date:" }[action];
+      console.log(`launch-blockers: ${said} ${file}\nThe rules sit between launch-blockers markers; run this again to update them. Nothing outside the markers is touched.`);
+    } catch (e) {
+      console.error(`launch-blockers: ${e.message}`);
+      process.exitCode = 2;
+    }
+  }
+} else if (cmd === "panic") {
+  const { panicData, findProvider, listProviders, renderPanic } = await import("../src/panic.mjs");
+  const data = panicData();
+  if (!positionals[1]) console.log(listProviders(data));
+  else {
+    const p = findProvider(data, positionals.slice(1).join(" "));
+    if (p) console.log(renderPanic(p, data));
+    else {
+      console.error(`launch-blockers: no Key Panic entry for "${positionals.slice(1).join(" ")}"\n\n${listProviders(data)}`);
+      process.exitCode = 2;
+    }
+  }
 } else {
   console.error(`launch-blockers: unknown command "${cmd}"\n\n${HELP}`);
   process.exitCode = 2;
