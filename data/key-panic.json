@@ -1,0 +1,428 @@
+{
+  "version": "2026-11-29",
+  "checked": "2026-11-29",
+  "page": "https://greenlit.priberry.com/blockers/key-panic/",
+  "about": "What to do when an API key leaks, per provider. Each entry has the page anchor and the provider's own documentation for revoking the key, seeing usage, and one gotcha. Every URL was read on the date checked. Fix prompts can link to page + '#' + id.",
+  "steps": [
+    {
+      "id": "revoke",
+      "title": "Revoke and replace the key now, before touching the code",
+      "docs": [
+        "https://docs.github.com/en/code-security/tutorials/remediate-leaked-secrets/remediating-a-leaked-secret"
+      ]
+    },
+    {
+      "id": "usage",
+      "title": "Check usage, logs and billing for abuse"
+    },
+    {
+      "id": "move",
+      "title": "Move the call to a server function that holds the key",
+      "docs": [
+        "https://vite.dev/guide/env-and-mode#env-variables",
+        "https://nextjs.org/docs/app/guides/environment-variables#bundling-environment-variables-for-the-browser"
+      ]
+    },
+    {
+      "id": "redeploy",
+      "title": "Rebuild and redeploy"
+    },
+    {
+      "id": "confirm",
+      "title": "Confirm the key is gone from the built bundle and from git history",
+      "docs": [
+        "https://docs.github.com/en/code-security/secret-scanning/introduction/about-secret-scanning",
+        "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository"
+      ]
+    }
+  ],
+  "providers": [
+    {
+      "id": "openai",
+      "name": "OpenAI",
+      "anchor": "https://greenlit.priberry.com/blockers/key-panic/#openai",
+      "public_by_design": null,
+      "revoke": {
+        "where": "platform.openai.com/api-keys",
+        "doc": "https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety"
+      },
+      "usage": {
+        "where": "platform.openai.com/usage",
+        "doc": "https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety"
+      },
+      "gotcha": {
+        "text": "Never deploy a key in browsers or mobile apps. Spend alerts alone don't stop traffic; a hard spend limit does.",
+        "doc": "https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety"
+      }
+    },
+    {
+      "id": "anthropic",
+      "name": "Anthropic (Claude API)",
+      "anchor": "https://greenlit.priberry.com/blockers/key-panic/#anthropic",
+      "public_by_design": null,
+      "revoke": {
+        "where": "Claude Console > API keys (platform.claude.com/settings/keys) > three-dot menu > Delete API key",
+        "doc": "https://support.claude.com/en/articles/8384961-what-should-i-do-if-i-suspect-my-api-key-has-been-compromised"
+      },
+      "usage": {
+        "where": "platform.claude.com/usage filtered by API key; platform.claude.com/cost",
+        "doc": "https://support.claude.com/en/articles/9534590-cost-and-usage-reporting-in-the-claude-console"
+      },
+      "gotcha": {
+        "text": "Disable is reversible, Delete is permanent. dangerouslyAllowBrowser or the anthropic-dangerous-direct-browser-access header means the key is in the browser.",
+        "doc": "https://platform.claude.com/docs/en/manage-claude/authentication"
+      }
+    },
+    {
+      "id": "gemini",
+      "name": "Google Gemini / Google AI Studio",
+      "anchor": "https://greenlit.priberry.com/blockers/key-panic/#gemini",
+      "public_by_design": null,
+      "revoke": {
+        "where": "Disable the leaked key in the Google Cloud console; make a new key in Google AI Studio (aistudio.google.com/api-keys) and deploy it; delete the old key once the new one works. Google's own order makes and checks the new key first; for a public key this page disables first. If there's no Disable, delete it on the Credentials page; a deleted key can be restored within 30 days.",
+        "doc": "https://aistudio.google.com/docs/api-key#leak-response",
+        "more": [
+          "https://docs.cloud.google.com/docs/authentication/api-keys"
+        ]
+      },
+      "usage": {
+        "where": "aistudio.google.com/usage, plus billing and API usage in the Google Cloud console",
+        "doc": "https://aistudio.google.com/docs/api-key#leak-response"
+      },
+      "gotcha": {
+        "text": "Since 28 May 2026, new AI Studio keys are auth keys: tied to a service account, limited to the Gemini API by default, with fast leaked-key enforcement. An older standard key from the Cloud console must be restricted; the Gemini API rejects unrestricted standard keys.",
+        "doc": "https://aistudio.google.com/docs/api-key",
+        "more": [
+          "https://aistudio.google.com/docs/api-key#restricting-keys"
+        ]
+      }
+    },
+    {
+      "id": "google-cloud",
+      "name": "Google Cloud API keys (Maps and others)",
+      "anchor": "https://greenlit.priberry.com/blockers/key-panic/#google-cloud",
+      "public_by_design": {
+        "keys": "Google Maps keys used in a web page (Maps JavaScript, Static Maps): restrict first with website and API restrictions and App Check; replace only if abuse continues",
+        "doc": "https://developers.google.com/maps/api-security-best-practices"
+      },
+      "revoke": {
+        "where": "Credentials page (console.cloud.google.com/apis/credentials) > key > Delete; rejected after a few minutes; new key with API and application restrictions; a deleted key can be restored within 30 days",
+        "doc": "https://docs.cloud.google.com/docs/authentication/api-keys",
+        "more": [
+          "https://developers.google.com/maps/api-security-best-practices"
+        ]
+      },
+      "usage": {
+        "where": "Metrics Explorer, filter on the label credential_id for that key; then billing",
+        "doc": "https://developers.google.com/maps/api-security-best-practices"
+      },
+      "gotcha": {
+        "text": "Rotate key keeps the old key's restrictions, but the old key keeps working until you delete it; for a public leak, delete instead. Unrestricted keys are insecure: set both API and application restrictions.",
+        "doc": "https://docs.cloud.google.com/docs/authentication/api-keys",
+        "more": [
+          "https://developers.google.com/maps/api-security-best-practices"
+        ]
+      }
+    },
+    {
+      "id": "openrouter",
+      "name": "OpenRouter",
+      "anchor": "https://greenlit.priberry.com/blockers/key-panic/#openrouter",
+      "public_by_design": null,
+      "revoke": {
+        "where": "openrouter.ai/settings/keys",
+        "doc": "https://openrouter.ai/docs/api-keys"
+      },
+      "usage": {
+        "where": "openrouter.ai/activity filtered by API key",
+        "doc": "https://openrouter.ai/docs/guides/features/activity"
+      },
+      "gotcha": {
+        "text": "GitHub secret scanning partner; may email you. A key with no credit limit can spend the whole balance, auto top-ups included.",
+        "doc": "https://openrouter.ai/docs/api-keys"
+      }
+    },
+    {
+      "id": "stripe",
+      "name": "Stripe",
+      "anchor": "https://greenlit.priberry.com/blockers/key-panic/#stripe",
+      "public_by_design": {
+        "keys": "Publishable keys (pk_)",
+        "doc": "https://docs.stripe.com/keys"
+      },
+      "revoke": {
+        "where": "dashboard.stripe.com/apikeys > key ... menu > Rotate key > Expiry: Now",
+        "doc": "https://docs.stripe.com/keys#rolling-keys"
+      },
+      "usage": {
+        "where": "key ... menu > View request logs (Workbench)",
+        "doc": "https://docs.stripe.com/keys#view-request-logs"
+      },
+      "gotcha": {
+        "text": "Rotation can keep the old key working up to 7 days; for a leak pick Now. Restricted keys (rk_) are secret too.",
+        "doc": "https://docs.stripe.com/keys#rolling-keys"
+      }
+    },
+    {
+      "id": "supabase",
+      "name": "Supabase",
+      "anchor": "https://greenlit.priberry.com/blockers/key-panic/#supabase",
+      "public_by_design": {
+        "keys": "Publishable key and legacy anon key (protected by Row Level Security)",
+        "doc": "https://supabase.com/docs/guides/api/api-keys"
+      },
+      "revoke": {
+        "where": "Settings > API Keys: new secret key, delete the leaked one (can't be undone). Legacy service_role: switch clients to a new secret key and publishable key, deactivate legacy keys, then JWT signing keys page > Migrate JWT secret > Rotate keys > revoke the legacy secret under Previously used",
+        "doc": "https://supabase.com/docs/guides/security/rotate-leaked-api-keys",
+        "more": [
+          "https://supabase.com/docs/guides/auth/signing-keys"
+        ]
+      },
+      "usage": {
+        "where": "Dashboard Logs, API Gateway; retention 1 day on Free, 7 on Pro",
+        "doc": "https://supabase.com/docs/guides/telemetry/logs"
+      },
+      "gotcha": {
+        "text": "If the leaked key is being used now, retire it right away and accept what breaks. Deactivating legacy keys turns off anon and service_role together; re-enabling restores the leaked key. Revoking the legacy JWT secret at once signs out signed-in users; wait at least 1h15m after Rotate keys (1-hour sessions) to avoid that.",
+        "doc": "https://supabase.com/docs/guides/security/rotate-leaked-api-keys",
+        "more": [
+          "https://supabase.com/docs/guides/auth/signing-keys"
+        ]
+      }
+    },
+    {
+      "id": "firebase",
+      "name": "Firebase",
+      "anchor": "https://greenlit.priberry.com/blockers/key-panic/#firebase",
+      "public_by_design": {
+        "keys": "Web config apiKey (protected by Security Rules and App Check)",
+        "doc": "https://firebase.google.com/docs/projects/api-keys"
+      },
+      "revoke": {
+        "where": "Service account private key: Google Cloud console > Service accounts > account > Keys > Delete; new key in Firebase console > Settings > Service accounts",
+        "doc": "https://docs.cloud.google.com/iam/docs/keys-create-delete",
+        "more": [
+          "https://firebase.google.com/docs/admin/setup"
+        ]
+      },
+      "usage": {
+        "where": "Cloud Logging audit logs for the service account; Admin Activity logs are always on, Data Access logs (reads) are off by default except BigQuery",
+        "doc": "https://docs.cloud.google.com/docs/security/compromised-credentials",
+        "more": [
+          "https://docs.cloud.google.com/logging/docs/audit"
+        ]
+      },
+      "gotcha": {
+        "text": "A Firebase key that may also call Gemini is a secret. Never allow the Gemini Developer API on a public key. Deleting a service account key does not cancel short-lived tokens already issued; disabling the service account does, but it cuts off every workload using it, the new key too. Wait at least 60 minutes (up to 12 hours with extended token lifetimes) before re-enabling.",
+        "doc": "https://firebase.google.com/docs/projects/api-keys#use-separate-keys-for-specific-apis",
+        "more": [
+          "https://docs.cloud.google.com/iam/docs/keys-create-delete",
+          "https://docs.cloud.google.com/docs/security/compromised-credentials"
+        ]
+      }
+    },
+    {
+      "id": "resend",
+      "name": "Resend",
+      "anchor": "https://greenlit.priberry.com/blockers/key-panic/#resend",
+      "public_by_design": null,
+      "revoke": {
+        "where": "resend.com/api-keys > More options > Remove API key",
+        "doc": "https://resend.com/docs/knowledge-base/how-to-handle-a-leaked-api-key"
+      },
+      "usage": {
+        "where": "resend.com/logs filtered by API key; resend.com/emails",
+        "doc": "https://resend.com/docs/knowledge-base/how-to-handle-a-leaked-api-key"
+      },
+      "gotcha": {
+        "text": "30 days of activity are kept. Prefer Sending access over Full access.",
+        "doc": "https://resend.com/docs/knowledge-base/how-to-handle-a-leaked-api-key"
+      }
+    },
+    {
+      "id": "twilio",
+      "name": "Twilio",
+      "anchor": "https://greenlit.priberry.com/blockers/key-panic/#twilio",
+      "public_by_design": null,
+      "revoke": {
+        "where": "Account settings > Keys & Credentials > API keys & tokens: request secondary token, update apps, Promote to primary; delete each API key",
+        "doc": "https://www.twilio.com/docs/usage/fraud-response-guide/contain#rotate-auth-token"
+      },
+      "usage": {
+        "where": "Billing & Usage > Account usage; Monitor > Logs > Calls / Messaging; Audit Events log",
+        "doc": "https://www.twilio.com/docs/usage/how-do-i",
+        "more": [
+          "https://www.twilio.com/docs/usage/fraud-response-guide/analyze"
+        ]
+      },
+      "gotcha": {
+        "text": "Restrict Geo permissions and turn on SMS Pumping Protection.",
+        "doc": "https://www.twilio.com/docs/usage/fraud-response-guide/contain#restrict-geographic-permissions",
+        "more": [
+          "https://www.twilio.com/docs/usage/fraud-response-guide/contain#enable-twilio-fraud-protection"
+        ]
+      }
+    },
+    {
+      "id": "aws",
+      "name": "AWS access keys",
+      "anchor": "https://greenlit.priberry.com/blockers/key-panic/#aws",
+      "public_by_design": null,
+      "revoke": {
+        "where": "As root or another admin, not the leaked user: IAM console > Users > user > Security credentials > Access keys: Deactivate the leaked key, create a new one, then Delete the leaked one. Max 2 access keys per user (not adjustable).",
+        "doc": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id-credentials-access-keys-update.html",
+        "more": [
+          "https://docs.aws.amazon.com/general/latest/gr/iam-service.html"
+        ]
+      },
+      "usage": {
+        "where": "CloudTrail Event history for access keys, policies, roles or users you didn't create; Cost Explorer; every Region",
+        "doc": "https://repost.aws/knowledge-center/potential-account-compromise"
+      },
+      "gotcha": {
+        "text": "Temporary credentials made from the key outlive it (up to 36 hours, 12 by default); attach a deny policy such as AWSDenyAll to stop them, which also blocks the new key until removed. Don't remove the AWSCompromisedKeyQuarantineV3 policy; it only partly limits charges and blocks the leaked user from changing its keys or reading CloudTrail Event history.",
+        "doc": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_temp_control-access_disable-perms.html",
+        "more": [
+          "https://docs.aws.amazon.com/aws-managed-policy/latest/reference/AWSCompromisedKeyQuarantineV3.html",
+          "https://docs.aws.amazon.com/awssupport/latest/user/security-checks.html#exposed-access-keys"
+        ]
+      }
+    },
+    {
+      "id": "github",
+      "name": "GitHub personal access tokens",
+      "anchor": "https://greenlit.priberry.com/blockers/key-panic/#github",
+      "public_by_design": null,
+      "revoke": {
+        "where": "Settings > Developer settings > Personal access tokens > Fine-grained tokens or Tokens (classic) > Delete",
+        "doc": "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#deleting-a-personal-access-token"
+      },
+      "usage": {
+        "where": "Security log; only organization and enterprise audit logs can be searched by token",
+        "doc": "https://docs.github.com/en/code-security/tutorials/remediate-leaked-secrets/remediating-a-leaked-secret"
+      },
+      "gotcha": {
+        "text": "GitHub revokes a token pushed to a public repository or gist on its own. Check anyway.",
+        "doc": "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/token-expiration-and-revocation"
+      }
+    },
+    {
+      "id": "mapbox",
+      "name": "Mapbox",
+      "anchor": "https://greenlit.priberry.com/blockers/key-panic/#mapbox",
+      "public_by_design": {
+        "keys": "Public tokens (pk.), protected by URL restrictions on a token you create (not the default token); secret tokens (sk.) are not",
+        "doc": "https://docs.mapbox.com/accounts/guides/tokens/"
+      },
+      "revoke": {
+        "where": "Leaked sk. token: console.mapbox.com/account/access-tokens, delete it first, then create a new one. Deleting the default public token makes a new one automatically.",
+        "doc": "https://docs.mapbox.com/accounts/guides/tokens/#rotating-access-tokens"
+      },
+      "usage": {
+        "where": "console.mapbox.com/account/statistics",
+        "doc": "https://docs.mapbox.com/accounts/guides/tokens/"
+      },
+      "gotcha": {
+        "text": "Secret-scope tokens are shown only once. URL restrictions can't go on the default public token and don't work for mobile SDK apps; make a new restricted public token. URL restrictions are best-effort.",
+        "doc": "https://docs.mapbox.com/accounts/guides/tokens/#url-restrictions"
+      }
+    },
+    {
+      "id": "clerk",
+      "name": "Clerk",
+      "anchor": "https://greenlit.priberry.com/blockers/key-panic/#clerk",
+      "public_by_design": {
+        "keys": "Publishable key",
+        "doc": "https://clerk.com/docs/guides/secure/rotate-api-keys#which-keys-to-rotate"
+      },
+      "revoke": {
+        "where": "Dashboard > API keys: add new secret key, set CLERK_SECRET_KEY, redeploy, delete old",
+        "doc": "https://clerk.com/docs/guides/secure/rotate-api-keys#rotate-your-secret-key"
+      },
+      "usage": {
+        "where": "Last used, per secret key, on the API keys page",
+        "doc": "https://clerk.com/docs/guides/secure/rotate-api-keys#rotate-your-secret-key"
+      },
+      "gotcha": {
+        "text": "Clerk warns if the old key was used recently; after a leak that use may not be yours.",
+        "doc": "https://clerk.com/docs/guides/secure/rotate-api-keys"
+      }
+    },
+    {
+      "id": "replicate",
+      "name": "Replicate",
+      "anchor": "https://greenlit.priberry.com/blockers/key-panic/#replicate",
+      "public_by_design": null,
+      "revoke": {
+        "where": "replicate.com/account/api-tokens > disable",
+        "doc": "https://replicate.com/docs/topics/security/api-tokens#disabling-api-tokens"
+      },
+      "usage": {
+        "where": "replicate.com/account/billing",
+        "doc": "https://replicate.com/docs/topics/billing"
+      },
+      "gotcha": {
+        "text": "Replicate scans public GitHub repos and may disable a leaked token itself and email you.",
+        "doc": "https://replicate.com/docs/topics/security/api-tokens"
+      }
+    },
+    {
+      "id": "groq",
+      "name": "Groq",
+      "anchor": "https://greenlit.priberry.com/blockers/key-panic/#groq",
+      "public_by_design": null,
+      "revoke": {
+        "where": "console.groq.com/keys",
+        "doc": "https://console.groq.com/docs/production-readiness/security-onboarding#incident-response"
+      },
+      "usage": {
+        "where": "Project Dashboard: Usage, Metrics, Logs",
+        "doc": "https://console.groq.com/docs/projects"
+      },
+      "gotcha": {
+        "text": "Keys belong to the project they were made in. \"Never reuse compromised keys, even temporarily.\"",
+        "doc": "https://console.groq.com/docs/production-readiness/security-onboarding#incident-response",
+        "more": [
+          "https://console.groq.com/docs/projects"
+        ]
+      }
+    },
+    {
+      "id": "mistral",
+      "name": "Mistral",
+      "anchor": "https://greenlit.priberry.com/blockers/key-panic/#mistral",
+      "public_by_design": null,
+      "revoke": {
+        "where": "Admins: Admin Panel > API > API Keys (admin.mistral.ai/organization/api-keys) > delete. Users manage their own keys from their User Profile in Studio; deleting there isn't documented",
+        "doc": "https://docs.mistral.ai/admin/identity-access/api-keys"
+      },
+      "usage": {
+        "where": "Admin Panel > API > Usage (admin.mistral.ai/organization/usage)",
+        "doc": "https://docs.mistral.ai/admin/billing-usage/usage-limits"
+      },
+      "gotcha": {
+        "text": "A key works until revoked or expired; one with no expiry never stops on its own. The admin key list shows each key's last-used date.",
+        "doc": "https://docs.mistral.ai/admin/identity-access/api-keys"
+      }
+    },
+    {
+      "id": "elevenlabs",
+      "name": "ElevenLabs",
+      "anchor": "https://greenlit.priberry.com/blockers/key-panic/#elevenlabs",
+      "public_by_design": null,
+      "revoke": {
+        "where": "elevenlabs.io/app/settings/api-keys: create new, delete old; service accounts under Workspace settings > Service Accounts",
+        "doc": "https://elevenlabs.io/docs/overview/administration/workspaces/api-keys#rotating-api-keys"
+      },
+      "usage": {
+        "where": "Developers > Analytics > Usage filtered by API key; Request Log",
+        "doc": "https://elevenlabs.io/docs/overview/administration/usage-analytics"
+      },
+      "gotcha": {
+        "text": "Keys committed to a public GitHub repo are disabled automatically only if third-party disabling is on: on by default for non-Enterprise plans, off for Enterprise. Set a credit quota.",
+        "doc": "https://elevenlabs.io/docs/overview/administration/workspaces/api-keys#detecting-leaked-keys"
+      }
+    }
+  ],
+  "left_out": []
+}
