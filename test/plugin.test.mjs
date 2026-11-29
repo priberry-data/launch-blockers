@@ -17,7 +17,7 @@ test("plugin: manifest matches package.json, and its paths exist", () => {
   assert.equal(m.version, pkg.version, "run npm run plugin after a version bump");
   assert.equal(m.license, pkg.license);
   assert.ok(fs.existsSync(path.join(ROOT, m.skills, "launch-blockers", "SKILL.md")));
-  for (const f of [".claude-plugin", "hooks", "rules", "skill"]) assert.ok(pkg.files.includes(f), `package.json files has ${f}`);
+  for (const f of [".claude-plugin", "hooks", "rules", "skills"]) assert.ok(pkg.files.includes(f), `package.json files has ${f}`);
 });
 
 test("plugin: hooks/ is what scripts/plugin.mjs builds from src/ (run npm run plugin after editing src/)", () => {

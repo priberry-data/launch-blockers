@@ -1,6 +1,6 @@
 {
   "name": "launch-blockers",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "The documented ways AI-built apps leak their users' data, each backed by a public incident or the platform's own rule, with a fix prompt, an agent skill that checks your project, and a guard that stops the deploy when it finds one.",
   "type": "module",
   "bin": {
@@ -10,7 +10,7 @@
     "bin",
     "src",
     "data",
-    "skill",
+    "skills",
     "rules",
     "hooks",
     ".claude-plugin",

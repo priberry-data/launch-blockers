@@ -60,7 +60,7 @@ export function install({ global = false, dir = ".", version }) {
 
   const done = [];
   // 2. The skill, for Claude Code and for agents that read .agents/skills (Codex, Cursor, Gemini CLI, Copilot).
-  const skillText = fs.readFileSync(path.join(ROOT, "skill", "launch-blockers", "SKILL.md"), "utf8");
+  const skillText = fs.readFileSync(path.join(ROOT, "skills", "launch-blockers", "SKILL.md"), "utf8");
   for (const skillBase of [path.join(base, "skills"), global ? path.join(os.homedir(), ".agents", "skills") : path.join(project, ".agents", "skills")]) {
     const skillDir = path.join(skillBase, "launch-blockers");
     fs.mkdirSync(skillDir, { recursive: true });

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.4
+
+- **The skill moved to `skills/launch-blockers/`**, the folder the Claude plugin directory looks for (it was `skill/`). `npx launch-blockers install` still writes it to the same places: `.claude/skills/launch-blockers/` and `.agents/skills/launch-blockers/` (with `--global`, under your home folder).
+- **Site refresh** (greenlit.priberry.com/blockers/): shows the current version, lists `npx launch-blockers rules` (the 1-in-5 File) and `npx launch-blockers panic <provider>`, and the footer names all five Priberry tools. Key Panic has its own preview image.
+
 ## 0.2.3
 
 - **The 1-in-5 File.** [rules/AGENTS.md](rules/AGENTS.md): about 50 lines of security rules for your AI builder, from Priberry's studies of public Lovable apps (about 1 in 5 would leak data or keys). `npx launch-blockers rules` writes it into AGENTS.md; `--claude` into CLAUDE.md, `--cursor` into .cursor/rules/launch-blockers.mdc, `--print` to stdout for Lovable Knowledge or .windsurfrules. It lives between two markers: a re-run replaces that block and never touches anything else in the file.

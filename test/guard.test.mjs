@@ -112,7 +112,7 @@ test("data: every pattern has a source, a fix prompt and an honest detection fie
     for (const s of [...p.incidents, ...p.rules]) assert.match(s.source_url, /^https:\/\//, p.id);
     assert.ok(p.fix_prompt.length > 80, p.id);
   }
-  for (const f of ["README.md", "PLAYBOOK.md", "skill/launch-blockers/SKILL.md"]) {
+  for (const f of ["README.md", "PLAYBOOK.md", "skills/launch-blockers/SKILL.md"]) {
     const text = fs.readFileSync(path.join(ROOT, f), "utf8");
     assert.ok(text.includes(`${patterns.length} `), `${f} states the real count (${patterns.length})`);
   }

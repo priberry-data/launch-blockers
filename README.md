@@ -111,7 +111,7 @@ The same steps as [Key Panic](https://greenlit.priberry.com/blockers/key-panic/)
 
 ## Claude Code plugin
 
-This repository is also a Claude Code plugin ([.claude-plugin/plugin.json](.claude-plugin/plugin.json)): the launch-blockers skill and the same deploy guard as `install`, with its own copy of the check in [hooks/](hooks/). Load it from a copy of this repository with `claude --plugin-dir <folder>`. To turn the guard off, disable the plugin in `/plugin`.
+This repository is also a Claude Code plugin ([.claude-plugin/plugin.json](.claude-plugin/plugin.json)): the launch-blockers skill (in [skills/](skills/launch-blockers/SKILL.md), where the plugin directory looks for it) and the same deploy guard as `install`, with its own copy of the check in [hooks/](hooks/). Load it from a copy of this repository with `claude --plugin-dir <folder>`. To turn the guard off, disable the plugin in `/plugin`.
 
 ## What it can't see
 

@@ -52,9 +52,9 @@ Found a pattern with a public source that isn't here? Open an issue with the lin
 
 // The agent skill
 const review = patterns.filter((p) => p.detection === "agent-review");
-fs.mkdirSync(path.join(ROOT, "skill", "launch-blockers"), { recursive: true });
+fs.mkdirSync(path.join(ROOT, "skills", "launch-blockers"), { recursive: true });
 fs.writeFileSync(
-  path.join(ROOT, "skill", "launch-blockers", "SKILL.md"),
+  path.join(ROOT, "skills", "launch-blockers", "SKILL.md"),
   `---
 name: launch-blockers
 description: Checks this project for the ${N} documented ways AI-built apps leak their users' data, before launch or deploy. Use when the user is about to launch, deploy, publish or go live, or asks whether their app is safe, secure or ready.
@@ -114,4 +114,4 @@ const siteTable = `<table class="patterns"><thead><tr><th scope="col">#</th><th 
 const sitePath = path.join(ROOT, "site", "index.html");
 if (fs.existsSync(sitePath))
   fs.writeFileSync(sitePath, fs.readFileSync(sitePath, "utf8").replace(/<!--n-->\d+<!--\/n-->/g, `<!--n-->${N}<!--/n-->`).replace(/<!--v-->[^<]*<!--\/v-->/g, `<!--v-->${VERSION}<!--/v-->`).replace(/<!--mix-->[^<]*<!--\/mix-->/g, `<!--mix-->${mix}<!--/mix-->`).replace(/<!--patterns-->[\s\S]*?<!--\/patterns-->/, `<!--patterns-->\n${siteTable}\n<!--/patterns-->`));
-console.log(`built ${N} patterns: PLAYBOOK.md, skill/launch-blockers/SKILL.md, README count`);
+console.log(`built ${N} patterns: PLAYBOOK.md, skills/launch-blockers/SKILL.md, README count`);
