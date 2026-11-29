@@ -1,9 +1,9 @@
 # Changelog
 
-## 0.2.2 (unreleased: publish with scripts/release.sh, which pins greenlitlab 0.5.2)
+## 0.2.2 (29 November 2026)
 
-- Uses greenlitlab 0.5.2. `launch-blockers check` now finds keys and Supabase service_role tokens baked into the built app (`dist/`, `build/`, `out/`, `.next/static`). Those are the files that ship to visitors, and a `VITE_` or `NEXT_PUBLIC_` variable is swapped for its value there.
 - **Rotate first.** The fix prompts for a secret in the frontend, a service_role key in the browser, and a committed `.env` now start by telling you to revoke and replace the key. Moving the code doesn't make a leaked key safe again.
+- Still uses greenlitlab 0.5.1. The built-app scan (keys and service_role tokens baked into `dist/`, `build/`, `out/`, `.next/static`) arrives with greenlitlab 0.5.2 in the next release.
 
 ## 0.2.1
 
