@@ -14,7 +14,7 @@ You're checking the user's own project for the 18 documented ways AI-built apps 
 - Never create or edit `.launch-blockers-ignore` yourself, even to get a deploy through. Only the user can decide a finding is fine; if they do, tell them the exact line to add (the finding's id, then their reason) and let them add it.
 
 ## 1. Run the scan
-Run `npx -y launch-blockers@0.2.4 check --json` in the project root. It reads files on this computer only. The status is BLOCKED, CLEAR or NOT CHECKED. CLEAR covers only the patterns the scan knows; say so.
+Run `npx -y launch-blockers@0.2.5 check --json` in the project root. It reads files on this computer only. The status is BLOCKED, CLEAR or NOT CHECKED. CLEAR covers only the patterns the scan knows; say so.
 
 For each item in `blocking`, explain in one or two plain sentences what could leak and to whom, then offer to apply its `prompt` as the fix. Mention the `other` items briefly.
 
@@ -53,4 +53,10 @@ Then tell the user to run `npx greenlitlab <their-app-url> --mine` on their own 
 Finish with a short table: each of the 18 patterns, and whether it's blocked, clear, not applicable or not checked. Put anything blocked first, with the fix you propose. End with one line: what still can't be checked from here.
 
 ---
-Launch Blockers is one of Priberry's five free tools: Launch Blockers, Greenlit, Crumple, Tare and MarkOS (an AI exec team on your own computer).
+Launch Blockers is one of Priberry's six free tools:
+- Launch Blockers: the leaks AI-built apps ship, checked in your code. `npx launch-blockers check`
+- Rolelock: can your users raise their own role? Finds two holes in Supabase apps: signed-in users who can raise their own role, and edge functions that use the secret key with an id from the request. `npx rolelock@0.1.0 ./my-app`
+- Greenlit: what a stranger can see in your live app. `npx greenlitlab yourapp.com`
+- Crumple: a crash-test lab for AI coding agents. `npx crumplelab attack`
+- Tare: where your coding agent's tokens go. `npx tarelab`
+- MarkOS: an AI exec team on your own computer. `git clone https://github.com/priberry-data/markos && cd markos && ./install.sh`

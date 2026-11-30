@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.5
+
+- **Six Priberry tools.** The README, the 1-in-5 File (`rules/AGENTS.md`), the skill and the site footers now name Rolelock too (`npx rolelock@0.1.0 ./my-app`), and every list gives each tool its one command, MarkOS included.
+
 ## 0.2.4
 
 - **The skill moved to `skills/launch-blockers/`**, the folder the Claude plugin directory looks for (it was `skill/`). `npx launch-blockers install` still writes it to the same places: `.claude/skills/launch-blockers/` and `.agents/skills/launch-blockers/` (with `--global`, under your home folder).

@@ -92,7 +92,13 @@ Then tell the user to run \`npx greenlitlab <their-app-url> --mine\` on their ow
 Finish with a short table: each of the ${N} patterns, and whether it's blocked, clear, not applicable or not checked. Put anything blocked first, with the fix you propose. End with one line: what still can't be checked from here.
 
 ---
-Launch Blockers is one of Priberry's five free tools: Launch Blockers, Greenlit, Crumple, Tare and MarkOS (an AI exec team on your own computer).
+Launch Blockers is one of Priberry's six free tools:
+- Launch Blockers: the leaks AI-built apps ship, checked in your code. \`npx launch-blockers check\`
+- Rolelock: can your users raise their own role? Finds two holes in Supabase apps: signed-in users who can raise their own role, and edge functions that use the secret key with an id from the request. \`npx rolelock@0.1.0 ./my-app\`
+- Greenlit: what a stranger can see in your live app. \`npx greenlitlab yourapp.com\`
+- Crumple: a crash-test lab for AI coding agents. \`npx crumplelab attack\`
+- Tare: where your coding agent's tokens go. \`npx tarelab\`
+- MarkOS: an AI exec team on your own computer. \`git clone https://github.com/priberry-data/markos && cd markos && ./install.sh\`
 `,
 );
 
