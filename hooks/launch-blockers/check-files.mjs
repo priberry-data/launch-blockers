@@ -22,15 +22,21 @@ const BLOCKS = new Set(["critical", "high"]);
 export const SCHEMA = 2;
 // A table that holds something about a person. Reading all of it, with no login, is the leak in the news.
 // Names that are sensitive whatever their columns: messages, payments, health records, documents, credentials.
-const SENSITIVE = /(^|[^a-z0-9])(messages?|chats?|conversations?|payments?|invoices?|orders?|transactions?|patients?|medical|health_records?|appointments?|bookings?|addresses|documents?|uploads?|notes?|secrets?|credentials?|passwords?|(api|access|refresh|auth)_?(keys?|tokens?)|sessions?|kyc|verifications?|identities|applications?|applicants?|candidates?|employees?|submissions?|contacts?|leads?|emails?|phones?|tickets?)([^a-z0-9]|$)/i;
+const SENSITIVE = /(^|_)(messages?|chats?|conversations?|payments?|invoices?|orders?|transactions?|patients?|medical|health_?records?|appointments?|bookings?|addresses|documents?|uploads?|notes?|secrets?|credentials?|passwords?|(api|access|refresh|auth)_?(keys?|tokens?)|sessions?|kyc|verifications?|identities|applications?|applicants?|candidates?|employees?|submissions?|contacts?|leads?|emails?|phones?|tickets?)(_|$)/;
 // Names that often hold people, but are also often public on purpose (Supabase's own starter makes profiles readable by
 // everyone). These block when the table has personal columns (email, phone, address...) or when its columns aren't in the repo.
-const PEOPLE = /(^|[^a-z0-9])(users?|profiles?|accounts?|customers?|members?|subscriptions?|students?|comments?|reviews?|wallets?|referrals?|signups?|waitlists?|registrations?|feedback|surveys?|responses?|kyc|records?|guests?|attendees?|clients?|tenants?|parents?|children|kids|drivers?|riders?|staff|teams?|organizations?|orgs?|companies|health|ids)([^a-z0-9]|$)/i;
+const PEOPLE = /(^|_)(users?|profiles?|accounts?|customers?|members?|subscriptions?|students?|comments?|reviews?|wallets?|referrals?|signups?|waitlists?|registrations?|feedback|surveys?|responses?|kyc|records?|guests?|attendees?|clients?|tenants?|parents?|children|kids|drivers?|riders?|staff|teams?|organizations?|orgs?|companies|health|ids)(_|$)/;
+
+// A table name as lower-case words joined by "_", so the lists above match however it is written: "ChatMessages",
+// "chat-messages", "chat messages" and "APIKeys" read as chat_messages and api_keys.
+const words = (t) => String(t).replace(/([a-z0-9])([A-Z])/g, "$1_$2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1_$2").replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "").toLowerCase();
 
 // Folders the "what wasn't checked" notes never look in.
 export const LIST_SKIP = new Set(["node_modules", ".git", "dist", "build", ".next", ".vercel", ".netlify", ".wrangler", "coverage"]);
 // .launch-blockers-ignore: one finding per line, its id then the reason a person checked it, e.g.
 //   scan:verify-jwt:stripe-webhook   signed webhook: verifies the Stripe-Signature header itself
+// An id with a space in it (a quoted table name such as "user profiles") is written in double quotes, as render shows it:
+//   "scan:no-rls:user profiles"   RLS is on in the dashboard, checked 1 Dec
 // A line without a reason is ignored itself, so nothing gets waved through by accident. Ignored findings are always listed.
 export const IGNORE_FILE = ".launch-blockers-ignore";
 function readIgnores(text) {
@@ -38,10 +44,23 @@ function readIgnores(text) {
     .split("\n")
     .map((l) => l.trim())
     .filter((l) => l && !l.startsWith("#"))
-    .map((l) => l.match(/^(\S+)\s+(.+)$/))
+    .map((l) => l.match(/^("(?:[^"\\]|\\.)*")\s+(.+)$/) ?? l.match(/^(\S+)\s+(.+)$/))
     .filter((m) => m && m[2].replace(/[\s.\-_*#x]/gi, "").length >= 8) // a reason, not padding
-    .map((m) => ({ id: m[1], reason: m[2].trim() }));
+    .map((m) => ({ id: m[1].startsWith('"') ? unquote(m[1]) : m[1], reason: m[2].trim() }))
+    .filter((r) => r.id);
 }
+const unquote = (q) => {
+  try {
+    return JSON.parse(q);
+  } catch {
+    return null;
+  }
+};
+// An id as a person writes it back into the ignore file: quoted when it holds a space or starts with a quote.
+export const ignoreId = (id) => (/[\s"]/.test(id) ? JSON.stringify(id) : id);
+// Files whose content can change the answer: code, SQL, rules, config, .env. A path scanFiles had to drop (absolute,
+// "..", NUL, the same as another) that looks like one of these means part of the project went unread.
+const COULD_MATTER = /\.(sql|rules|toml|json|jsonc|js|jsx|ts|tsx|mjs|cjs|py|vue|svelte|astro|ya?ml)$|(^|\/)(\.env[^/]*|\.dev\.vars)$/i;
 const textOf = (v) => (v == null ? null : typeof v === "string" ? v : new TextDecoder("utf-8", { ignoreBOM: true }).decode(v));
 
 // files: a Map (or a plain object) of path, relative to the project, to content, or null for a file whose content
@@ -74,16 +93,18 @@ export function checkFiles(input, opts = {}) {
 
   const base = { schema: SCHEMA, dir: shown, files: scan.files };
   if (core.length) return { ...base, status: "NOT CHECKED", reason: `${core.join(", ")} ${core.length > 1 ? "are separate checkouts" : "is a separate checkout"} (it has its own .git), so the app's code there wasn't read. Run the check inside it.`, blocking: [], other: [], ignored: [], notChecked };
+  // A path that couldn't be used (absolute, "..", NUL, the same as another file) hides that file from the check.
+  const dropped = (scan.skippedPaths ?? []).filter((p) => COULD_MATTER.test(String(p.path).replace(/\\/g, "/").replace(/\?+/g, "")));
+  if (dropped.length) return { ...base, status: "NOT CHECKED", reason: `Some files weren't read because their paths can't be used: ${dropped.slice(0, 5).map((p) => `${p.path} (${p.reason})`).join(", ")}${dropped.length > 5 ? ` and ${dropped.length - 5} more` : ""}.`, blocking: [], other: [], ignored: [], notChecked };
   if (scan.files === 0) return { ...base, status: "NOT CHECKED", reason: "No code files were found here.", blocking: [], other: [], ignored: [], notChecked };
   // A partial read is not a clean read: say so instead of answering CLEAR for files that were never opened.
   if (scan.unread?.length) return { ...base, status: "NOT CHECKED", reason: `Some files that matter couldn't be read: ${scan.unread.slice(0, 5).join(", ")}${scan.unread.length > 5 ? ` and ${scan.unread.length - 5} more` : ""}.`, blocking: [], other: [], ignored: [], notChecked };
-  if (scan.stopped) return { ...base, status: "NOT CHECKED", reason: `The check stopped early (${{ findings: `${scan.stopped.limit} findings`, bytes: `${scan.stopped.limit} bytes read`, time: `${scan.stopped.limit} ms` }[scan.stopped.reason] ?? scan.stopped.reason}), so not every file was read. Run npx launch-blockers check on the app's own folder.`, blocking: [], other: [], ignored: [], notChecked };
-  if (scan.truncated) return { ...base, status: "NOT CHECKED", reason: `The project has more than ${scan.files} code files, which is more than one check reads. Run npx launch-blockers check on the app's own folder.`, blocking: [], other: [], ignored: [], notChecked };
+  if (scan.truncated && !scan.stopped) return { ...base, status: "NOT CHECKED", reason: `The project has more than ${scan.files} code files, which is more than one check reads. Run npx launch-blockers check on the app's own folder.`, blocking: [], other: [], ignored: [], notChecked };
   // A whole table readable by anyone is fine for products or courses and a leak for people's data: block those.
   const findings = [];
   for (const f of scan.findings) {
     if (f.id === "scan:public-read:everyone" && Array.isArray(f.tables)) {
-      const people = f.tables.filter((t) => SENSITIVE.test(t.table) || t.people || (PEOPLE.test(t.table) && t.known !== true));
+      const people = f.tables.filter((t) => SENSITIVE.test(words(t.table)) || t.people || (PEOPLE.test(words(t.table)) && t.known !== true));
       const rest = f.tables.filter((t) => !people.includes(t));
       for (const t of people)
         findings.push({ id: `lb:public-read:${t.table}`, severity: "high", where: t.where, title: `Anyone on the internet can read every row of "${t.table}"`, why: `A Row Level Security policy on "${t.table}" lets everyone read with the condition true, and the table looks like it holds information about people. This is the leak in CVE-2025-48757 and in the Moltbook incident.`, fix: "Limit reads to the row's owner (auth.uid() = the owner column), or to signed-in users who need it.", first: null, prompt: `In my database, the table "${t.table}" has a Row Level Security policy that lets anyone read every row (the condition is true). Tell me what personal information it holds. Then write a new migration that replaces that policy so a user can only read their own rows (auth.uid() = the owner column; add one if needed), or, if some fields must be public, move them to a separate public table or view. Don't edit old migrations. Show me the SQL.` });
@@ -102,6 +123,12 @@ export function checkFiles(input, opts = {}) {
   }
   const blocking = live.filter((f) => BLOCKS.has(f.severity));
   const other = live.filter((f) => !BLOCKS.has(f.severity));
+  // A check that stopped early is never CLEAR. What it found before stopping still blocks.
+  if (scan.stopped) {
+    const why = `The check stopped early (${{ findings: `${scan.stopped.limit} findings`, bytes: `${scan.stopped.limit} bytes read`, time: `${scan.stopped.limit} ms` }[scan.stopped.reason] ?? scan.stopped.reason}), so not every file was read.`;
+    if (blocking.length) return { ...base, status: "BLOCKED", reason: `${why} These blockers were found before it stopped; there may be more.`, blocking, other, ignored, notChecked };
+    return { ...base, status: "NOT CHECKED", reason: `${why} Run npx launch-blockers check on the app's own folder.`, blocking: [], other: [], ignored: [], notChecked };
+  }
   return { ...base, status: blocking.length ? "BLOCKED" : "CLEAR", blocking, other, ignored, notChecked };
 }
 
@@ -115,7 +142,7 @@ export function render(r, { color = false } = {}) {
   if (r.blocking.length) {
     lines.push(`${r.blocking.length} thing${r.blocking.length > 1 ? "s" : ""} to fix before you launch:`);
     r.blocking.forEach((f, i) => lines.push(``, `${i + 1}. ${f.title}  [${f.severity}]`, `   ${f.where}`, `   ${f.why}`, `   Fix prompt for your builder:`, `   ${c("2", f.prompt)}`, ...(f.replay ? [`   Watch this leak happen on a pretend app: ${f.replay}`] : [])));
-    lines.push("", `Checked one yourself and it's fine (say, RLS turned on in the dashboard)? Add a line to ${IGNORE_FILE}: its id from the list below, then why. Only a person should do this, never an agent.`, ...r.blocking.map((f) => `   ${f.id}`), "");
+    lines.push("", `Checked one yourself and it's fine (say, RLS turned on in the dashboard)? Add a line to ${IGNORE_FILE}: its id from the list below, then why. Only a person should do this, never an agent.`, ...r.blocking.map((f) => `   ${ignoreId(f.id)}`), "");
   } else if (r.status === "CLEAR") lines.push(`Nothing in the ${r.files} files read matches a known leak pattern.`, "");
   if (r.ignored?.length) lines.push(`Ignored by you in ${IGNORE_FILE}:`, ...r.ignored.map((f) => `  - ${f.title} (${f.id}): ${f.reason}`), "");
   if (r.other.length) lines.push(`Also worth a look (doesn't block): ${r.other.map((f) => f.title).join("; ")}`, "");
