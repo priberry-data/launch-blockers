@@ -12,7 +12,6 @@
 - **A path the check had to drop gives NOT CHECKED.** If a file that could change the answer (code, SQL, rules, config, `.env`) arrives with a path that can't be used (absolute, `a/../b.sql`, a NUL character, or two names for one file), the answer is NOT CHECKED and names the path.
 - `checkFiles` also takes a plain object and reads `\` in a path as `/`. A check that reaches one of scanFiles' limits (`maxFindings`, `maxBytes`, `deadlineMs`, used by hosted checks) is never CLEAR: with blockers found before it stopped it answers BLOCKED with those blockers and a "stopped early" note, otherwise NOT CHECKED, naming the limit. `npx launch-blockers check` and the deploy guard set no limits.
 - The deploy guard's folder now also holds `check-files.mjs` and greenlitlab's `scan-files.mjs`, and its findings carry the same replay links as `npx launch-blockers check`.
-- On this branch the greenlitlab dependency points at a commit on GitHub. At release it becomes exactly `0.6.0` (no range): the deploy guard carries copies of greenlitlab's scan files in `hooks/`, so the copies and the dependency must be the same version. `scripts/release.sh` installs it with `--save-exact`, rebuilds `hooks/` with `npm run plugin` and commits both.
 
 ## 0.2.5
 
