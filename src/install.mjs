@@ -14,19 +14,20 @@ const OLD_HOOK_FILE = "launch-blockers-guard.mjs"; // 0.1.0 installed a single f
 const MATCHER = "Bash|mcp__.*";
 const shq = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
 
-function scanSource() {
-  // The real scanner file from the installed greenlitlab, wherever npm put it.
+function scanSource(file = "scan.mjs") {
+  // The real scanner files from the installed greenlitlab, wherever npm put it: scan.mjs (the folder reader) and
+  // scan-files.mjs (the scan itself, which scan.mjs imports).
   const require = createRequire(import.meta.url);
   const pkg = require.resolve("greenlitlab/package.json");
-  return path.join(path.dirname(pkg), "src", "scan.mjs");
+  return path.join(path.dirname(pkg), "src", file);
 }
 
 // The guard and everything it needs, in one folder: the same files whether `install` writes them into .claude/hooks
 // or scripts/plugin.mjs writes them into the Claude Code plugin's hooks/ folder.
 export function writeGuardBundle(hookDir, version) {
   fs.mkdirSync(hookDir, { recursive: true });
-  for (const f of ["classify.mjs", "check.mjs", "run-check.mjs"]) fs.copyFileSync(path.join(ROOT, "src", f), path.join(hookDir, f));
-  fs.copyFileSync(scanSource(), path.join(hookDir, "scan.mjs"));
+  for (const f of ["classify.mjs", "check.mjs", "check-files.mjs", "run-check.mjs"]) fs.copyFileSync(path.join(ROOT, "src", f), path.join(hookDir, f));
+  for (const f of ["scan.mjs", "scan-files.mjs"]) fs.copyFileSync(scanSource(f), path.join(hookDir, f));
   fs.writeFileSync(path.join(hookDir, "guard.mjs"), fs.readFileSync(path.join(ROOT, "src", "guard.mjs"), "utf8").replace("__VERSION__", version), { mode: 0o755 });
   fs.writeFileSync(path.join(hookDir, "VERSION"), `${version}\n`);
 }

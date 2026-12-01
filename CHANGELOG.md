@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.6
+
+- **The check also runs over files held in memory.** `checkFiles(files, opts)` (in `src/check-files.mjs`, re-exported from `src/check.mjs`) takes a `Map` of path to content and gives the same answer as `check(folder)`, with no disk, git or network. `check` now reads the folder into that map and calls it; a parity test runs every audit scan case and sample project both ways. The `.launch-blockers-ignore` file is read from the map.
+- Uses greenlitlab 0.6.0, whose `scanFiles` is the scan underneath. A tracked `.env` sent without its values shows as a finding to review that doesn't block; on a folder the values are read, as before.
+- The deploy guard's folder now also holds `check-files.mjs` and greenlitlab's `scan-files.mjs`, and its findings carry the same replay links as `npx launch-blockers check`.
+- On this branch the greenlitlab dependency points at a commit on GitHub. At release it becomes `^0.6.0`, once greenlitlab 0.6.0 is on npm.
+
 ## 0.2.5
 
 - **Six Priberry tools.** The README, the 1-in-5 File (`rules/AGENTS.md`), the skill and the site footers now name Rolelock too (`npx rolelock@0.1.0 ./my-app`), and every list gives each tool its one command, MarkOS included.

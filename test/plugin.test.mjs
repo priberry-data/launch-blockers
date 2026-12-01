@@ -30,7 +30,7 @@ test("plugin: hooks/ is what scripts/plugin.mjs builds from src/ (run npm run pl
   assert.equal(hooks[0].hooks[0].command, PLUGIN_COMMAND);
   assert.match(PLUGIN_COMMAND, /^node "\$\{CLAUDE_PLUGIN_ROOT\}\/hooks\/launch-blockers\/guard\.mjs" \|\| \{ .* exit 2; \}$/);
   // scan.mjs is greenlitlab's file; it's compared only when the installed greenlitlab is the one it was copied from.
-  for (const f of ["guard.mjs", "classify.mjs", "check.mjs", "run-check.mjs", "VERSION"]) assert.equal(read(ROOT, "hooks", "launch-blockers", f), read(out, "hooks", "launch-blockers", f), f);
+  for (const f of ["guard.mjs", "classify.mjs", "check.mjs", "check-files.mjs", "run-check.mjs", "VERSION"]) assert.equal(read(ROOT, "hooks", "launch-blockers", f), read(out, "hooks", "launch-blockers", f), f);
   assert.match(read(ROOT, "hooks", "launch-blockers", "scan.mjs"), /export function codeScan/);
   fs.rmSync(out, { recursive: true });
 });
