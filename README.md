@@ -133,7 +133,7 @@ Open an issue with a public link: an incident write-up, a study, or the platform
 The scanning is [Greenlit](https://github.com/priberry-data/greenlitlab)'s project scan. Priberry makes six free, open-source tools:
 
 - **Launch Blockers**: the leaks AI-built apps ship, checked in your code. `npx launch-blockers check`
-- **[Rolelock](https://github.com/priberry-data/rolelock)**: can your users raise their own role? Finds two holes in Supabase apps: signed-in users who can raise their own role, and edge functions that use the secret key with an id from the request. `npx rolelock@0.1.0 ./my-app`
+- **[Rolelock](https://github.com/priberry-data/rolelock)**: can your users raise their own role? Finds two holes in Supabase apps: signed-in users who can raise their own role, and edge functions that use the secret key with an id from the request. `npx rolelock@0.1.1 ./my-app`
 - **[Greenlit](https://github.com/priberry-data/greenlitlab)**: what a stranger can see in your live app. `npx greenlitlab yourapp.com`
 - **[Crumple](https://github.com/priberry-data/crumplelab)**: a crash-test lab for AI coding agents. `npx crumplelab attack`
 - **[Tare](https://github.com/priberry-data/tarelab)**: where your coding agent's tokens go. `npx tarelab`
