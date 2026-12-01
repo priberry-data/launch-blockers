@@ -22,10 +22,10 @@ const BLOCKS = new Set(["critical", "high"]);
 export const SCHEMA = 2;
 // A table that holds something about a person. Reading all of it, with no login, is the leak in the news.
 // Names that are sensitive whatever their columns: messages, payments, health records, documents, credentials.
-const SENSITIVE = /(^|_)(messages?|chats?|conversations?|payments?|invoices?|orders?|transactions?|patients?|medical|health_records?|appointments?|bookings?|addresses|documents?|uploads?|notes?|secrets?|credentials?|passwords?|(api|access|refresh|auth)_?(keys?|tokens?)|sessions?|kyc|verifications?|identities|applications?|applicants?|candidates?|employees?|submissions?|contacts?|leads?|emails?|phones?|tickets?)(_|$)/i;
+const SENSITIVE = /(^|[^a-z0-9])(messages?|chats?|conversations?|payments?|invoices?|orders?|transactions?|patients?|medical|health_records?|appointments?|bookings?|addresses|documents?|uploads?|notes?|secrets?|credentials?|passwords?|(api|access|refresh|auth)_?(keys?|tokens?)|sessions?|kyc|verifications?|identities|applications?|applicants?|candidates?|employees?|submissions?|contacts?|leads?|emails?|phones?|tickets?)([^a-z0-9]|$)/i;
 // Names that often hold people, but are also often public on purpose (Supabase's own starter makes profiles readable by
 // everyone). These block when the table has personal columns (email, phone, address...) or when its columns aren't in the repo.
-const PEOPLE = /(^|_)(users?|profiles?|accounts?|customers?|members?|subscriptions?|students?|comments?|reviews?|wallets?|referrals?|signups?|waitlists?|registrations?|feedback|surveys?|responses?|kyc|records?|guests?|attendees?|clients?|tenants?|parents?|children|kids|drivers?|riders?|staff|teams?|organizations?|orgs?|companies|health|ids)(_|$)/i;
+const PEOPLE = /(^|[^a-z0-9])(users?|profiles?|accounts?|customers?|members?|subscriptions?|students?|comments?|reviews?|wallets?|referrals?|signups?|waitlists?|registrations?|feedback|surveys?|responses?|kyc|records?|guests?|attendees?|clients?|tenants?|parents?|children|kids|drivers?|riders?|staff|teams?|organizations?|orgs?|companies|health|ids)([^a-z0-9]|$)/i;
 
 // Folders the "what wasn't checked" notes never look in.
 export const LIST_SKIP = new Set(["node_modules", ".git", "dist", "build", ".next", ".vercel", ".netlify", ".wrangler", "coverage"]);

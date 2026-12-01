@@ -12,6 +12,9 @@ export const cases = {
   "rls-quoted-hyphen-schema": { files: { "supabase/migrations/001.sql": 'create table public."x-y" (id int);\nalter table "public"."x-y" enable row level security;\n' }, expect: "CLEAR" },
   "rls-quoted-hyphen-later-file": { files: { "supabase/migrations/001.sql": 'create table "my-table" (id int);\n', "supabase/migrations/002.sql": 'alter table if exists only public."my-table" enable row level security;\n' }, expect: "CLEAR" },
   "rls-quoted-hyphen-off": { files: { "supabase/migrations/001.sql": 'create table public."my-table" (id int, email text);\n' }, expect: "BLOCKED" },
+  // A quoted name keeps its hyphens, so the name checks split words at them too.
+  "policy-select-true-hyphen-name": { files: { "supabase/migrations/001.sql": 'create table "Order-Items" (id int);\nalter table "Order-Items" enable row level security;\ncreate policy p on "Order-Items" for select using (true);\n' }, expect: "BLOCKED" },
+  "policy-select-true-spaced-name": { files: { "supabase/migrations/001.sql": 'create table "chat messages" (id int);\nalter table "chat messages" enable row level security;\ncreate policy p on "chat messages" for select using (true);\n' }, expect: "BLOCKED" },
   "rls-unquoted-case": { files: { "supabase/migrations/001.sql": "create table Profiles (id int);\nalter table PUBLIC.PROFILES enable row level security;\n" }, expect: "CLEAR" },
   "rls-alter-only": { files: { "supabase/migrations/001.sql": "create table profiles(id int);\nalter table only public.profiles enable row level security;\n" }, expect: "CLEAR" },
   "rls-disabled-later": { files: { "supabase/migrations/001.sql": T(RLS), "supabase/migrations/002.sql": "alter table public.profiles disable row level security;\n" }, expect: "BLOCKED" },
