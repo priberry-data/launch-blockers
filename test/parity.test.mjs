@@ -142,3 +142,23 @@ test("checkFiles: a check that hits the findings limit with blockers found is BL
   assert.match(r.reason, /stopped early \(5 findings\).*there may be more/);
   assert.match(render(r), /stopped early/);
 });
+
+test("checkFiles: a name that matched as written still matches (IDs, USERs, eMails, EMails, ORDERs, APIkeys)", () => {
+  const readable = (t) => checkFiles({ ...SUPA, "supabase/migrations/002.sql": `alter table ${t} enable row level security;\ncreate policy p on ${t} for select using (true);\n` });
+  for (const t of ['"IDs"', '"USERs"', '"eMails"', '"EMails"', '"ORDERs"', '"APIkeys"', '"ChatMessages"', '"api keys"']) assert.equal(readable(t).status, "BLOCKED", t);
+  for (const t of ['"Products"', '"BlogPosts"', '"Categories"']) assert.equal(readable(t).status, "CLEAR", t);
+});
+
+test("checkFiles: blockers found next to a file that couldn't be checked still block, with a note", () => {
+  const leak = { ...SUPA, "src/a.ts": "const k = import.meta.env.VITE_STRIPE_SECRET_KEY;\n" };
+  for (const bad of ["a/../b.sql", "/abs/x.sql", "supabase/migrations/002.sql\0"]) {
+    const r = checkFiles({ ...leak, [bad]: "select 1;\n" });
+    assert.equal(r.status, "BLOCKED", bad);
+    assert.ok(r.blocking.some((f) => f.id === "scan:public-secret:VITE_STRIPE_SECRET_KEY"), bad);
+    assert.match(r.reason, /paths can't be used.*Some files couldn't be checked, so there may be more/, bad);
+    assert.equal(checkFiles({ ...SUPA, [bad]: "select 1;\n" }).status, "NOT CHECKED", `${bad} with nothing found`);
+  }
+  const unread = checkFiles({ ...leak, "supabase/migrations/003.sql": null });
+  assert.equal(unread.status, "BLOCKED");
+  assert.match(unread.reason, /couldn't be read: supabase\/migrations\/003\.sql/);
+});
