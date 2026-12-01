@@ -7,6 +7,12 @@ export const cases = {
   // --- RLS ---
   "rls-later-migration": { files: { "supabase/migrations/001_init.sql": T(""), "supabase/migrations/002_rls.sql": RLS }, expect: "CLEAR" },
   "rls-quoted-upper-schema": { files: { "supabase/migrations/001.sql": 'CREATE TABLE "public"."Profiles" (id int);\nALTER TABLE "public"."Profiles" ENABLE ROW LEVEL SECURITY;\n' }, expect: "CLEAR" },
+  // A quoted name may hold a hyphen, and keeps its case (found by the fixtures builder, 1 Dec 2026).
+  "rls-quoted-hyphen": { files: { "supabase/migrations/001.sql": 'create table "my-table" (id int, email text);\nalter table "my-table" enable row level security;\n' }, expect: "CLEAR" },
+  "rls-quoted-hyphen-schema": { files: { "supabase/migrations/001.sql": 'create table public."x-y" (id int);\nalter table "public"."x-y" enable row level security;\n' }, expect: "CLEAR" },
+  "rls-quoted-hyphen-later-file": { files: { "supabase/migrations/001.sql": 'create table "my-table" (id int);\n', "supabase/migrations/002.sql": 'alter table if exists only public."my-table" enable row level security;\n' }, expect: "CLEAR" },
+  "rls-quoted-hyphen-off": { files: { "supabase/migrations/001.sql": 'create table public."my-table" (id int, email text);\n' }, expect: "BLOCKED" },
+  "rls-unquoted-case": { files: { "supabase/migrations/001.sql": "create table Profiles (id int);\nalter table PUBLIC.PROFILES enable row level security;\n" }, expect: "CLEAR" },
   "rls-alter-only": { files: { "supabase/migrations/001.sql": "create table profiles(id int);\nalter table only public.profiles enable row level security;\n" }, expect: "CLEAR" },
   "rls-disabled-later": { files: { "supabase/migrations/001.sql": T(RLS), "supabase/migrations/002.sql": "alter table public.profiles disable row level security;\n" }, expect: "BLOCKED" },
   "rls-drop-recreate": { files: { "supabase/migrations/001.sql": T(RLS), "supabase/migrations/002.sql": "drop table public.profiles;\ncreate table public.profiles (id uuid, email text);\n" }, expect: "BLOCKED" },

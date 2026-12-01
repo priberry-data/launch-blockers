@@ -4,6 +4,9 @@
 
 - **The check also runs over files held in memory.** `checkFiles(files, opts)` (in `src/check-files.mjs`, re-exported from `src/check.mjs`) takes a `Map` of path to content and gives the same answer as `check(folder)`, with no disk, git or network. `check` now reads the folder into that map and calls it; a parity test runs every audit scan case and sample project both ways. The `.launch-blockers-ignore` file is read from the map.
 - Uses greenlitlab 0.6.0, whose `scanFiles` is the scan underneath. A tracked `.env` sent without its values shows as a finding to review that doesn't block; on a folder the values are read, as before.
+- **A migration that can't be read now gives NOT CHECKED instead of CLEAR.** Before, a `.sql` file the check had no permission to read (or that vanished mid-check) was left out without a word, and the answer could be CLEAR. It is now counted and listed as unread.
+- **A quoted table name with a hyphen no longer reads as missing Row Level Security.** `create table "my-table" …; alter table "my-table" enable row level security;` (also `public."my-table"` and `"public"."my-table"`) was reported BLOCKED because the name was cut at the hyphen. Quoted names keep their case and unquoted ones fold to lower case, as in Postgres.
+- `checkFiles` also takes a plain object and reads `\` in a path as `/`. A check that reaches one of scanFiles' limits (`maxFindings`, `maxBytes`, `deadlineMs`, used by hosted checks) answers NOT CHECKED and says which limit it reached. `npx launch-blockers check` and the deploy guard set no limits.
 - The deploy guard's folder now also holds `check-files.mjs` and greenlitlab's `scan-files.mjs`, and its findings carry the same replay links as `npx launch-blockers check`.
 - On this branch the greenlitlab dependency points at a commit on GitHub. At release it becomes `^0.6.0`, once greenlitlab 0.6.0 is on npm.
 

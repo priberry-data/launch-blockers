@@ -44,8 +44,10 @@ function readIgnores(text) {
 }
 const textOf = (v) => (v == null ? null : typeof v === "string" ? v : new TextDecoder("utf-8", { ignoreBOM: true }).decode(v));
 
-// files: a Map of path ("/" only, relative to the project) to content, or null for a file whose content wasn't sent.
-// opts: as greenlitlab's scanFiles (tracked, prefix, nested, built, truncated), plus dir, the name shown in the result.
+// files: a Map (or a plain object) of path, relative to the project, to content, or null for a file whose content
+// wasn't sent. "\" in a path is read as "/".
+// opts: as greenlitlab's scanFiles (tracked, prefix, nested, built, truncated, and the limits maxFindings, maxBytes and
+// deadlineMs), plus dir, the name shown in the result.
 export function checkFiles(input, opts = {}) {
   const shown = opts.dir ?? ".";
   let scan;
@@ -54,8 +56,9 @@ export function checkFiles(input, opts = {}) {
   } catch (e) {
     return { schema: SCHEMA, status: "NOT CHECKED", dir: shown, files: 0, reason: e.message, blocking: [], other: [], ignored: [], notChecked: [] };
   }
+  const map = input instanceof Map ? input : new Map(Object.entries(input));
   // Every file name the caller knows of (another checkout counts by its folder name), for the notes below.
-  const files = [...input.keys(), ...(opts.nested ?? [])].filter((k) => !k.endsWith("/") && !k.startsWith("../") && !k.split("/").slice(0, -1).some((d) => LIST_SKIP.has(d)));
+  const files = [...map.keys(), ...(opts.nested ?? [])].map((k) => String(k).replace(/\\/g, "/").replace(/^(\.\/)+/, "")).filter((k) => !k.endsWith("/") && !k.startsWith("../") && !k.split("/").slice(0, -1).some((d) => LIST_SKIP.has(d)));
   const notChecked = [];
   if (files.some((f) => /supabase|firebase|firestore|\.rules$/i.test(f))) {
     notChecked.push({ pattern: "live-db-differs", what: "Your live database", how: "Rules changed in the Supabase or Firebase console never show up in files. Check the live app: npx greenlitlab <your-app-url> --mine" });
@@ -74,6 +77,7 @@ export function checkFiles(input, opts = {}) {
   if (scan.files === 0) return { ...base, status: "NOT CHECKED", reason: "No code files were found here.", blocking: [], other: [], ignored: [], notChecked };
   // A partial read is not a clean read: say so instead of answering CLEAR for files that were never opened.
   if (scan.unread?.length) return { ...base, status: "NOT CHECKED", reason: `Some files that matter couldn't be read: ${scan.unread.slice(0, 5).join(", ")}${scan.unread.length > 5 ? ` and ${scan.unread.length - 5} more` : ""}.`, blocking: [], other: [], ignored: [], notChecked };
+  if (scan.stopped) return { ...base, status: "NOT CHECKED", reason: `The check stopped early (${{ findings: `${scan.stopped.limit} findings`, bytes: `${scan.stopped.limit} bytes read`, time: `${scan.stopped.limit} ms` }[scan.stopped.reason] ?? scan.stopped.reason}), so not every file was read. Run npx launch-blockers check on the app's own folder.`, blocking: [], other: [], ignored: [], notChecked };
   if (scan.truncated) return { ...base, status: "NOT CHECKED", reason: `The project has more than ${scan.files} code files, which is more than one check reads. Run npx launch-blockers check on the app's own folder.`, blocking: [], other: [], ignored: [], notChecked };
   // A whole table readable by anyone is fine for products or courses and a leak for people's data: block those.
   const findings = [];
@@ -88,7 +92,7 @@ export function checkFiles(input, opts = {}) {
     }
     findings.push(f);
   }
-  const ignores = readIgnores(textOf(input.get(IGNORE_FILE)));
+  const ignores = readIgnores(textOf(map.get(IGNORE_FILE)));
   const ignored = [];
   const live = [];
   for (const f of findings) {

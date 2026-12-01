@@ -73,3 +73,17 @@ test("checkFiles: a hosted map with no .env values; the ignore file is read from
   assert.equal(ok.status, "CLEAR");
   assert.equal(ok.ignored[0].id, "scan:no-rls:notes");
 });
+
+test("checkFiles: a plain object works like a Map; a check that reaches a limit is NOT CHECKED, never CLEAR", () => {
+  const files = { "package.json": '{"dependencies":{"@supabase/supabase-js":"2"}}', "package-lock.json": null, "supabase\\migrations\\001.sql": "create table public.notes (id int);\n", "supabase/migrations/002.sql": "alter table public.notes enable row level security;\n" };
+  const whole = checkFiles(files, { tracked: Object.keys(files) });
+  assert.equal(whole.status, "CLEAR");
+  assert.deepStrictEqual(checkFiles(new Map(Object.entries(files)), { tracked: Object.keys(files) }), whole);
+  const cut = checkFiles(files, { tracked: Object.keys(files), maxBytes: 10 });
+  assert.equal(cut.status, "NOT CHECKED");
+  assert.match(cut.reason, /stopped early \(10 bytes read\)/);
+  assert.equal(checkFiles(files, { maxFindings: 0 }).status, "CLEAR", "nothing found, so no limit reached");
+  const bad = checkFiles({ "a.sql": 42 });
+  assert.equal(bad.status, "NOT CHECKED");
+  assert.match(bad.reason, /"a\.sql"/);
+});

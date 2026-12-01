@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
 import { build, PLUGIN_COMMAND } from "../scripts/plugin.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -33,6 +34,18 @@ test("plugin: hooks/ is what scripts/plugin.mjs builds from src/ (run npm run pl
   for (const f of ["guard.mjs", "classify.mjs", "check.mjs", "check-files.mjs", "run-check.mjs", "VERSION"]) assert.equal(read(ROOT, "hooks", "launch-blockers", f), read(out, "hooks", "launch-blockers", f), f);
   assert.match(read(ROOT, "hooks", "launch-blockers", "scan.mjs"), /export function codeScan/);
   fs.rmSync(out, { recursive: true });
+});
+
+test("plugin: the guard's copies of the scan exist and match their sources (greenlitlab's scan.mjs and scan-files.mjs, our check-files.mjs)", () => {
+  const lf = (t) => t.replace(/\r\n/g, "\n"); // a Windows checkout may differ only in line endings
+  const hook = (f) => path.join(ROOT, "hooks", "launch-blockers", f);
+  const greenlit = path.join(path.dirname(createRequire(import.meta.url).resolve("greenlitlab/package.json")), "src");
+  for (const f of ["scan.mjs", "scan-files.mjs", "check-files.mjs", "check.mjs"]) assert.ok(fs.existsSync(hook(f)), `hooks/launch-blockers/${f} exists`);
+  assert.equal(lf(read(hook("check-files.mjs"))), lf(read(ROOT, "src", "check-files.mjs")), "check-files.mjs: run npm run plugin");
+  for (const f of ["scan.mjs", "scan-files.mjs"]) assert.equal(lf(read(hook(f))), lf(read(greenlit, f)), `${f} is the installed greenlitlab's: run npm install, then npm run plugin`);
+  // The guard's scan imports only what sits next to it.
+  assert.match(read(hook("scan.mjs")), /from "\.\/scan-files\.mjs"/);
+  assert.match(read(hook("check-files.mjs")), /from "\.\/scan-files\.mjs"/);
 });
 
 test("plugin: the guard runs from a copy with no node_modules anywhere above it, and refuses a leaky deploy", () => {
