@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.7
 
 - **Pattern 19: a profiles table anyone can read, contact details and all** (`open-profile`). A Row Level Security policy `for select` (or `for all`) whose condition is `true` on a table with email, phone, birth date, address or ID number columns. A read rule covers every column, so a profiles table meant to show a name and an avatar hands out the email next to it. From Priberry's study of public Lovable apps (in 25 of the 32 apps that exposed contact details, the open table was a profiles or users table with a rule like this), backed by Supabase's own docs on Row Level Security and on views (`security_invoker`). The fix prompt: limit reads to the row's owner (`auth.uid() = id`), or keep the public fields in their own table or view and lock the base table.
 - Found by greenlitlab's `scan:open-profile:<table>` (the next greenlitlab release): **blocks** when anyone can read people's details, and **warns without blocking** when only signed-in users can, since anyone can sign up. Columns added later with `alter table … add column` count, and a renamed table keeps its policies.

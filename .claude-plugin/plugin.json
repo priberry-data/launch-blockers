@@ -1,7 +1,7 @@
 {
   "name": "launch-blockers",
   "displayName": "Launch Blockers",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "description": "Checks your project for the documented ways AI-built apps leak their users' data, and stops a deploy when it finds one. A skill for your agent and a deploy guard; everything runs on your computer.",
   "author": {
     "name": "Priberry",
