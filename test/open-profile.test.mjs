@@ -68,3 +68,30 @@ test("open-profile: a person can wave it through in the ignore file, with a reas
   assert.equal(r.status, "CLEAR");
   assert.equal(r.ignored[0].id, "scan:open-profile:members");
 });
+
+test("open-profile: a place or listing table with its public address and phone warns, it doesn't block", { skip }, () => {
+  for (const [t, cols] of [["restaurants", "street_address text, zip_code text, phone_number text"], ["stores", "address text, phone text"], ["jobs", "contact_email text"], ["organizations", "support_email text"]]) {
+    const r = checkFiles(project(`create table public.${t} (id uuid primary key, name text, ${cols});\nalter table public.${t} enable row level security;\ncreate policy "Anyone can view" on public.${t} for select using (true);\n`));
+    assert.equal(r.status, "CLEAR", t);
+    assert.deepEqual(r.other.map((f) => `${f.id}:${f.severity}`), [`scan:open-profile:${t}:medium`], t);
+    assert.match(r.other[0].prompt, /Is this meant to be public\?/, t);
+  }
+  // People's details on a list-like table still block.
+  for (const [t, cols] of [["waitlist", "email text"], ["bookings", "customer_email text"], ["event_attendees", "email text"]])
+    assert.equal(checkFiles(project(`create table public.${t} (id uuid primary key, ${cols});\nalter table public.${t} enable row level security;\ncreate policy p on public.${t} for select using (true);\n`)).status, "BLOCKED", t);
+});
+
+test("open-profile: column grants with only public columns, or a revoke for every reader, leave nothing to fix", { skip }, () => {
+  const base = `${MEMBERS}create policy pub on public.members for select using (true);\n`;
+  assert.equal(checkFiles(project(base, "revoke select on public.members from anon, authenticated;\ngrant select (id, display_name, avatar_url) on public.members to anon, authenticated;\n")).status, "CLEAR");
+  assert.equal(checkFiles(project(base, "revoke all on public.members from anon, authenticated;\n")).status, "CLEAR");
+  // Anon shut out, signed-in users still read: a warning.
+  const r = checkFiles(project(base, "revoke select on public.members from anon;\n"));
+  assert.equal(r.status, "CLEAR");
+  assert.deepEqual(r.other.map((f) => `${f.id}:${f.severity}`), ["scan:open-profile:members:medium"]);
+});
+
+test("open-profile: a renamed table is still checked", { skip }, () => {
+  const r = checkFiles(project(`${MEMBERS}create policy pub on public.members for select using (true);\n`, "alter table public.members rename to club_members;\n"));
+  assert.deepEqual(r.blocking.map((f) => f.id), ["scan:open-profile:club_members"]);
+});
