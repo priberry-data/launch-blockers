@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Pattern 19: a profiles table anyone can read, contact details and all** (`open-profile`). A Row Level Security policy `for select` (or `for all`) whose condition is `true` on a table with email, phone, birth date, address or ID number columns. A read rule covers every column, so a profiles table meant to show a name and an avatar hands out the email next to it. From Priberry's study of public Lovable apps (in 25 of the 32 apps that exposed contact details, the open table was a profiles or users table with a rule like this), backed by Supabase's own docs on Row Level Security and on views (`security_invoker`). The fix prompt: limit reads to the row's owner (`auth.uid() = id`), or keep the public fields in their own table or view and lock the base table.
+- Found by greenlitlab's `scan:open-profile:<table>` (the next greenlitlab release): **blocks** when anyone can read it, and **warns without blocking** when only signed-in users can, since anyone can sign up. Columns added later with `alter table … add column` count. Until the greenlitlab pin moves, the check behaves as before and the new tests are skipped.
+- **Ignore lines:** such a table used to block as `lb:public-read:<table>`; it now blocks as `scan:open-profile:<table>`, so an old line for it stops matching and the finding shows again until the line is updated (fails safe). Tables readable by everyone without contact columns keep their `lb:public-read` ids.
+- `simulator/patterns.js` is rebuilt from the data, which also brings in the fix prompts already updated in `data/patterns.json` for keys in the frontend, the service_role key and committed `.env` files.
+
 ## 0.2.6
 
 - **The check also runs over files held in memory.** `checkFiles(files, opts)` (in `src/check-files.mjs`, re-exported from `src/check.mjs`) takes a `Map` of path to content and gives the same answer as `check(folder)`, with no disk, git or network. `check` now reads the folder into that map and calls it; a parity test runs every audit scan case and sample project both ways. The `.launch-blockers-ignore` file is read from the map.

@@ -1,6 +1,6 @@
-# The 18 ways AI-built apps leak their users' data
+# The 19 ways AI-built apps leak their users' data
 
-Every pattern below is tied to a dated public incident or study, or to the platform's own official rule. Numbers are the source's own, and caveats are kept next to them. Last updated 2026-11-20. The same data is in [data/patterns.json](data/patterns.json).
+Every pattern below is tied to a dated public incident or study, or to the platform's own official rule. Numbers are the source's own, and caveats are kept next to them. Last updated 2026-12-03. The same data is in [data/patterns.json](data/patterns.json).
 
 1. [Database tables with no Row Level Security](#1-no-rls) · critical · found by `launch-blockers check`
 2. [Row Level Security is on, but the rule checks nothing](#2-open-policy) · high · found by `launch-blockers check`
@@ -20,6 +20,7 @@ Every pattern below is tied to a dated public incident or study, or to the platf
 16. [The secret that signs logins is written into the code](#16-hardcoded-auth-secret) · high · found by `launch-blockers check`
 17. [A database rule trusts what users can change about themselves](#17-rls-user-metadata) · high · found by `launch-blockers check`
 18. [A view or database function that skips Row Level Security](#18-definer-skips-rls) · high · found by `launch-blockers check`
+19. [A profiles table anyone can read, contact details and all](#19-open-profile) · high · found by `launch-blockers check`
 
 <a id="1-no-rls"></a>
 ## 1. Database tables with no Row Level Security
@@ -357,6 +358,26 @@ Every pattern below is tied to a dated public incident or study, or to the platf
 **On the record:**
 - **Rule:** [Supabase Security Advisor: lint 0010, security definer view](https://supabase.com/docs/guides/database/database-linter?lint=0010_security_definer_view)
 - **Rule:** [Supabase Security Advisor: lint 0028, security definer function callable without signing in](https://supabase.com/docs/guides/database/database-linter?lint=0028_anon_security_definer_function_executable)
+
+<a id="19-open-profile"></a>
+## 19. A profiles table anyone can read, contact details and all
+
+**Severity:** high · **Where:** Supabase, Lovable, Bolt, v0, Replit · **Detection:** found by `launch-blockers check` (Flagged when the table's columns include an email, phone, birth date, address or ID number; flags about them, such as email_verified, and a name, username or avatar alone don't count. A table with Row Level Security off is pattern 1, not this one. A select policy with no using clause lets no row through, so it isn't flagged.)
+
+**What it looks like:** create policy "Profiles are viewable by everyone" on profiles for select using (true), on a profiles or users table that also has email, phone, birth_date or address columns. The rule was meant to show a name and an avatar.
+
+**Why it leaks:** A read policy covers every column in the row, not just the ones the app shows. With using (true), anyone holding the app's public key can ask for every user's email, phone number or birth date. Limited to signed-in users it is still open to anyone who signs up.
+
+**How to check:** launch-blockers check flags a select (or all) policy whose condition is true on a table whose columns, from create table and later add column, include an email, phone, birth date, address or ID number. It blocks when anyone can read it, and warns when only signed-in users can.
+
+**Fix prompt** (paste into Lovable, Bolt, Cursor, Claude Code or your builder):
+
+> Find every Row Level Security policy in my database that lets anyone, or any signed-in user, read every row of a table that holds email addresses, phone numbers, birth dates, home addresses or ID numbers. For each, write a new migration that limits reads to the row's owner (auth.uid() = id). If the app must show other users' public fields, such as a display name or avatar, keep only those columns in a public view or table and lock the base table to its owner. A view must be created with security_invoker = true, which makes it follow the base table's locked rule, so if other users' names must still show, use a separate public table with only those columns, kept in step by a trigger. Don't edit old migrations. Show me the SQL.
+
+**On the record:**
+- **2026-11-27, About 1 in 7 public Lovable apps with a database would leave personal data open to anyone.** In 25 of the 32 apps in a random draw that exposed contact details, the open table was a profiles or users table with a read rule like using (true). *(Priberry's own study: 1,167 public Lovable projects drawn at random, every counted table read by hand.)* [Priberry research](https://priberry.com/research/lovable-open-tables/)
+- **Rule:** [Supabase docs: Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security)
+- **Rule:** [Supabase docs: Database views (view security and security_invoker)](https://supabase.com/docs/guides/database/views#view-security)
 
 ---
 Found a pattern with a public source that isn't here? Open an issue with the link. Patterns are added only with a source anyone can read.

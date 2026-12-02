@@ -1,10 +1,10 @@
 # Launch Blockers
 
-**The <!--n-->18<!--/n--> ways AI-built apps leak their users' data, each one on the public record, checked before you launch.**
+**The <!--n-->19<!--/n--> ways AI-built apps leak their users' data, each one on the public record, checked before you launch.**
 
 **[greenlit.priberry.com/blockers](https://greenlit.priberry.com/blockers/)**
 
-Built your app with Lovable, Bolt, v0, Replit, Cursor or Claude Code? These are the mistakes behind the leaks in the news: open databases, keys in the browser, Firebase left in test mode. Every pattern links to a dated public incident or the platform's own rule, comes with a fix prompt you paste into your builder, and has a check that runs before you deploy. (<!--mix-->12 from dated incidents or studies, 6 from the platform's own rules<!--/mix-->.)
+Built your app with Lovable, Bolt, v0, Replit, Cursor or Claude Code? These are the mistakes behind the leaks in the news: open databases, keys in the browser, Firebase left in test mode. Every pattern links to a dated public incident or the platform's own rule, comes with a fix prompt you paste into your builder, and has a check that runs before you deploy. (<!--mix-->13 from dated incidents or studies, 6 from the platform's own rules<!--/mix-->.)
 
 ```text
 $ npx launch-blockers check
@@ -66,6 +66,7 @@ None of these needed a hacker. Each was one setting.
 | 16 | [The secret that signs logins is written into the code](PLAYBOOK.md#16-hardcoded-auth-secret) | high | scan | Invicti: the same secrets across 20,656 AI-generated apps (2025-11) |
 | 17 | [A database rule trusts what users can change about themselves](PLAYBOOK.md#17-rls-user-metadata) | high | scan | Rule: Supabase Security Advisor: lint 0015, RLS references user metadata |
 | 18 | [A view or database function that skips Row Level Security](PLAYBOOK.md#18-definer-skips-rls) | high | scan | Rule: Supabase Security Advisor: lint 0010, security definer view |
+| 19 | [A profiles table anyone can read, contact details and all](PLAYBOOK.md#19-open-profile) | high | scan | About 1 in 7 public Lovable apps with a database would leave personal data open to anyone (2026-11) |
 <!--/table-->
 
 Full detail, fix prompts and sources: **[PLAYBOOK.md](PLAYBOOK.md)**. Machine-readable: [data/patterns.json](data/patterns.json).
@@ -74,7 +75,7 @@ Full detail, fix prompts and sources: **[PLAYBOOK.md](PLAYBOOK.md)**. Machine-re
 
 `npx launch-blockers install` adds two things to your project's `.claude` folder:
 
-- **A skill** that walks your agent through all <!--n-->18<!--/n--> patterns, including the ones no scanner can judge (backwards access checks, other users' records, private apps with open sign-up).
+- **A skill** that walks your agent through all <!--n-->19<!--/n--> patterns, including the ones no scanner can judge (backwards access checks, other users' records, private apps with open sign-up).
 - **A guard** that runs before deploy commands. It reads the command the way your shell will: `vercel`, `netlify deploy`, `supabase db push`, `firebase deploy`, `wrangler deploy`, `fly deploy`, `railway up` and about 30 more, including behind `npx`, `sudo`, `bash -c`, a shell script or an `npm run` script that deploys. A `git push` to main on a host that deploys from git asks you first, and so do MCP tools that deploy. It checks the folder being deployed, with the migrations at the top of its repository.
   - **BLOCKED:** the deploy is stopped and your agent gets the reasons and fix prompts.
   - **NOT CHECKED:** the check couldn't run, so you're asked. It never passes silently.

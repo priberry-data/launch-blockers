@@ -1,11 +1,11 @@
 ---
 name: launch-blockers
-description: Checks this project for the 18 documented ways AI-built apps leak their users' data, before launch or deploy. Use when the user is about to launch, deploy, publish or go live, or asks whether their app is safe, secure or ready.
+description: Checks this project for the 19 documented ways AI-built apps leak their users' data, before launch or deploy. Use when the user is about to launch, deploy, publish or go live, or asks whether their app is safe, secure or ready.
 ---
 
 # Launch blockers
 
-You're checking the user's own project for the 18 documented ways AI-built apps leak their users' data (github.com/priberry-data/launch-blockers). Work through all four steps, then report.
+You're checking the user's own project for the 19 documented ways AI-built apps leak their users' data (github.com/priberry-data/launch-blockers). Work through all four steps, then report.
 
 ## Rules
 - Never print, copy or log the value of a key, token or password. Refer to secrets by name only.
@@ -50,7 +50,7 @@ Some settings are made in the Supabase or Firebase console and never appear in f
 Then tell the user to run `npx greenlitlab <their-app-url> --mine` on their own app; it counts which tables a stranger can read and never reads data.
 
 ## 4. Report
-Finish with a short table: each of the 18 patterns, and whether it's blocked, clear, not applicable or not checked. Put anything blocked first, with the fix you propose. End with one line: what still can't be checked from here.
+Finish with a short table: each of the 19 patterns, and whether it's blocked, clear, not applicable or not checked. Put anything blocked first, with the fix you propose. End with one line: what still can't be checked from here.
 
 ---
 Launch Blockers is one of Priberry's six free tools:
