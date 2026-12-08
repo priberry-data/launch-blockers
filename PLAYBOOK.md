@@ -362,7 +362,7 @@ Every pattern below is tied to a dated public incident or study, or to the platf
 <a id="19-open-profile"></a>
 ## 19. A profiles table anyone can read, contact details and all
 
-**Severity:** high · **Where:** Supabase, Lovable, Bolt, v0, Replit · **Detection:** found by `launch-blockers check` (Flagged when the columns the reading role can select include an email, phone, birth date, address or ID number; flags about them, such as email_verified, and a name, username or avatar alone don't count. Places, listings and business-only columns are a warning that doesn't block. A table with Row Level Security off is pattern 1, not this one. A select policy with no using clause lets no row through, so it isn't flagged. SQL run inside a DO block or built for EXECUTE isn't read.)
+**Severity:** high · **Where:** Supabase, Lovable, Bolt, v0, Replit · **Detection:** found by `launch-blockers check` (Flagged when the columns the reading role can select include an email, phone, birth date, address or ID number; flags about them, such as email_verified, and a name, username or avatar alone don't count. Places, listings and business-only columns are a warning that doesn't block. A table with Row Level Security off is pattern 1, not this one. A select policy with no using clause lets no row through, so it isn't flagged. Statements inside a DO block are read; SQL built as text for EXECUTE is not.)
 
 **What it looks like:** create policy "Profiles are viewable by everyone" on profiles for select using (true), on a profiles or users table that also has email, phone, birth_date or address columns. The rule was meant to show a name and an avatar.
 

@@ -639,7 +639,7 @@
       "greenlit_ids": [
         "scan:open-profile"
       ],
-      "detection_note": "Flagged when the columns the reading role can select include an email, phone, birth date, address or ID number; flags about them, such as email_verified, and a name, username or avatar alone don't count. Places, listings and business-only columns are a warning that doesn't block. A table with Row Level Security off is pattern 1, not this one. A select policy with no using clause lets no row through, so it isn't flagged. SQL run inside a DO block or built for EXECUTE isn't read."
+      "detection_note": "Flagged when the columns the reading role can select include an email, phone, birth date, address or ID number; flags about them, such as email_verified, and a name, username or avatar alone don't count. Places, listings and business-only columns are a warning that doesn't block. A table with Row Level Security off is pattern 1, not this one. A select policy with no using clause lets no row through, so it isn't flagged. Statements inside a DO block are read; SQL built as text for EXECUTE is not."
     }
   ]
 }
