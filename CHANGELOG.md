@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.8
+
+- **Rules written inside `DO $$ … $$` blocks are now read** (greenlitlab 0.6.2). Until now an always-true rule written that way was missed and the check could say CLEAR. A statement inside a block can add or raise a finding and never removes or lowers one, so a view, function or rule that is created and then locked inside a block with a condition or error handler can be reported although it is closed. SQL built as text for `EXECUTE` is still not read.
+
 ## 0.2.7
 
 - **Pattern 19: a profiles table anyone can read, contact details and all** (`open-profile`). A Row Level Security policy `for select` (or `for all`) whose condition is `true` on a table with email, phone, birth date, address or ID number columns. A read rule covers every column, so a profiles table meant to show a name and an avatar hands out the email next to it. From Priberry's study of public Lovable apps (in 25 of the 32 apps that exposed contact details, the open table was a profiles or users table with a rule like this), backed by Supabase's own docs on Row Level Security and on views (`security_invoker`). The fix prompt: limit reads to the row's owner (`auth.uid() = id`), or keep the public fields in their own table or view and lock the base table.

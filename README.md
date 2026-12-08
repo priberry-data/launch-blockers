@@ -119,7 +119,7 @@ This repository is also a Claude Code plugin ([.claude-plugin/plugin.json](.clau
 A file scan reads your files. It can't see:
 - **your live database**, if rules were changed in the dashboard (run `npx greenlitlab yourapp.com --mine`);
 - **logic mistakes in your own code**, which is why the skill has your agent review them;
-- **SQL run inside a `DO $$ … $$` block or built for `EXECUTE`** in a migration: a policy created, dropped or changed that way isn't seen;
+- **SQL built as text for `EXECUTE`** in a migration: a policy created, dropped or changed that way isn't seen. Statements inside a `DO $$ … $$` block are read, and can add a finding but never clear one, so write fixes as plain statements;
 - **anything new.** "CLEAR" means none of the known patterns matched. It doesn't mean safe.
 
 ## Privacy

@@ -13,7 +13,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { classify } from "./classify.mjs";
 
-const VERSION = "0.2.7";
+const VERSION = "0.2.8";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SERIOUS = new Set(["critical", "high"]);
 const CANT_PROMPT = new Set(["bypassPermissions", "dontAsk"]);
