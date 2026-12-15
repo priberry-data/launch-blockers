@@ -32,7 +32,7 @@
     "plugin": "node scripts/plugin.mjs"
   },
   "dependencies": {
-    "crumplelab": "0.5.0",
+    "crumplelab": "0.5.1",
     "greenlitlab": "0.6.2"
   },
   "license": "Apache-2.0",
