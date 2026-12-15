@@ -141,7 +141,7 @@ jobs:
 `@v0` moves to each new 0.x release. To pin one release exactly, use its full commit SHA (for another release, `git ls-remote https://github.com/priberry-data/launch-blockers refs/tags/v<version>` prints it):
 
 ```yaml
-      - uses: priberry-data/launch-blockers@cf0d816718406c3693228a5909e2f8d49ba9e2c1 # v0.2.10
+      - uses: priberry-data/launch-blockers@bec548a6bf4f708069b31a59970d8a24c556f96c # v0.3.0
 ```
 
 | Input | Default | What it does |
