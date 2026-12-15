@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.9
+
+- **`launch-blockers check` ends its report with one line about Priberry Cloud:** "Run this check on every pull request: priberry.com/cloud". Only the human report of `check` shows it: never `--json`, the deploy guard, `list`, `rules` or `panic`, and it never changes the exit code. It has no colour when the output isn't a terminal. Set `PRIBERRY_NO_TIPS=1` to leave it out. Launch Blockers has no `--quiet` flag.
+- `check --json` is byte for byte what 0.2.8 printed (test/cloud-tip.test.mjs compares it with 0.2.8's output for the leaky sample). Proof the new tests check the change: run against 0.2.8's `bin/launch-blockers.mjs`, three of the four fail (the line missing, and the default-on control in the other two); with the change all four pass.
+- The scanner is unchanged: still greenlitlab 0.6.2.
+
 ## 0.2.8
 
 - **Rules written inside `DO $$ … $$` blocks are now read** (greenlitlab 0.6.2). Until now an always-true rule written that way was missed and the check could say CLEAR. A statement inside a block can add or raise a finding and never removes or lowers one, so a view, function or rule that is created and then locked inside a block with a condition or error handler can be reported although it is closed. SQL built as text for `EXECUTE` is still not read.

@@ -1,0 +1,60 @@
+{
+  "schema": 2,
+  "dir": ".",
+  "files": 4,
+  "status": "BLOCKED",
+  "blocking": [
+    {
+      "id": "scan:public-secret:VITE_OPENAI_API_KEY",
+      "severity": "critical",
+      "where": "src/ai.ts:1",
+      "title": "The secret VITE_OPENAI_API_KEY is named so it ships to the browser",
+      "why": "Anything whose name starts with a public prefix (VITE_, NEXT_PUBLIC_ and the like) is copied into the JavaScript every visitor downloads. A secret there is public.",
+      "fix": "Rename it without the public prefix and use it only in backend code.",
+      "first": "Treat this key as leaked if the app has ever been deployed with it: revoke it and make a new one.",
+      "prompt": "My project has a secret named VITE_OPENAI_API_KEY. The public prefix means it is built into the frontend, where anyone can read it. Rename it without the prefix, move every use of it into backend code (an edge function or server route) that checks the user is signed in, and confirm it no longer appears anywhere in the frontend build. List the files you changed.",
+      "replay": "https://greenlit.priberry.com/blockers/simulator/#v=1&p=secret-in-frontend"
+    },
+    {
+      "id": "scan:no-rls:profiles",
+      "severity": "high",
+      "where": "supabase/migrations/20260101_init.sql:1",
+      "title": "The table \"profiles\" is created without Row Level Security",
+      "why": "No migration turns Row Level Security on for it. If the app's public key can reach the table, every row is readable. (If you turned it on in the dashboard instead, the live database may be fine: check with npx greenlitlab <your app> --mine.)",
+      "fix": "Add: alter table public.profiles enable row level security; plus a policy for the owner.",
+      "first": null,
+      "prompt": "My migrations create the table \"profiles\" but never enable Row Level Security on it. Write a new migration that enables it and adds policies so a signed-in user reaches only their own rows (auth.uid() = the owner column; add one if needed). If the table is meant to be public to read, say so and add a read-only policy. Show me the SQL.",
+      "replay": "https://greenlit.priberry.com/blockers/simulator/#v=1&p=no-rls"
+    },
+    {
+      "id": "lb:public-read:messages",
+      "severity": "high",
+      "where": "supabase/migrations/20260101_init.sql:4",
+      "title": "Anyone on the internet can read every row of \"messages\"",
+      "why": "A Row Level Security policy on \"messages\" lets everyone read with the condition true, and the table looks like it holds information about people. This is the leak in CVE-2025-48757 and in the Moltbook incident.",
+      "fix": "Limit reads to the row's owner (auth.uid() = the owner column), or to signed-in users who need it.",
+      "first": null,
+      "prompt": "In my database, the table \"messages\" has a Row Level Security policy that lets anyone read every row (the condition is true). Tell me what personal information it holds. Then write a new migration that replaces that policy so a user can only read their own rows (auth.uid() = the owner column; add one if needed), or, if some fields must be public, move them to a separate public table or view. Don't edit old migrations. Show me the SQL.",
+      "replay": "https://greenlit.priberry.com/blockers/simulator/#v=1&p=open-policy"
+    }
+  ],
+  "other": [],
+  "ignored": [],
+  "notChecked": [
+    {
+      "pattern": "live-db-differs",
+      "what": "Your live database",
+      "how": "Rules changed in the Supabase or Firebase console never show up in files. Check the live app: npx greenlitlab <your-app-url> --mine"
+    },
+    {
+      "pattern": "client-side-auth",
+      "what": "Who-can-see-what logic in your own code",
+      "how": "No pattern scan can judge this. The launch-blockers skill walks your agent through it."
+    },
+    {
+      "pattern": "env-committed",
+      "what": "Whether a .env file is committed",
+      "how": "This folder isn't a git repository (or git isn't installed), so tracked files couldn't be listed."
+    }
+  ]
+}

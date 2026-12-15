@@ -20,7 +20,9 @@ const HELP = `launch-blockers ${VERSION}: the ways AI-built apps leak their user
   npx launch-blockers panic <provider>   a key leaked: what to do, in order (panic alone lists the providers)
 
 Exit codes for check: 0 CLEAR, 1 BLOCKED, 3 NOT CHECKED, 2 a usage mistake or an error.
-Your code is read on this computer and never sent anywhere.`;
+Your code is read on this computer and never sent anywhere.
+The human report ends with one line about Priberry Cloud; PRIBERRY_NO_TIPS=1 leaves it out.`;
+const CLOUD_TIP = "Run this check on every pull request: priberry.com/cloud";
 
 // Exit 2 for a usage mistake or a crash, so it can never be read as 1 (BLOCKED) or 0 (CLEAR).
 process.on("uncaughtException", (e) => {
@@ -41,7 +43,13 @@ else if (opt.help || !cmd) console.log(HELP);
 else if (cmd === "check") {
   const { check, render } = await import("../src/check.mjs");
   const r = check(positionals[1] || ".");
-  console.log(opt.json ? JSON.stringify(r, null, 2) : render(r, { color: Boolean(process.stdout.isTTY && !process.env.NO_COLOR) }));
+  if (opt.json) console.log(JSON.stringify(r, null, 2));
+  else {
+    const color = Boolean(process.stdout.isTTY && !process.env.NO_COLOR);
+    console.log(render(r, { color }));
+    // One line about Priberry Cloud, in the human report only (never with --json). PRIBERRY_NO_TIPS=1 turns it off.
+    if (!process.env.PRIBERRY_NO_TIPS || process.env.PRIBERRY_NO_TIPS === "0") console.log(color ? `\x1b[2m${CLOUD_TIP}\x1b[0m` : CLOUD_TIP);
+  }
   process.exitCode = { CLEAR: 0, BLOCKED: 1, "NOT CHECKED": 3 }[r.status];
 } else if (cmd === "install") {
   const { install } = await import("../src/install.mjs");

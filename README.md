@@ -126,6 +126,8 @@ A file scan reads your files. It can't see:
 
 Everything runs on your computer. Nothing is uploaded, and nothing is downloaded when the guard runs. Names in `.env` files are read, never values. A key found in code is reported by its kind and line, never its value.
 
+The report from `npx launch-blockers check` ends with one line about Priberry Cloud: `Run this check on every pull request: priberry.com/cloud`. It is never in `--json` output and never changes the exit code. To leave it out, set `PRIBERRY_NO_TIPS=1` (there is no `--quiet` flag).
+
 ## Add a pattern
 
 Open an issue with a public link: an incident write-up, a study, or the platform's own documentation. Patterns are added only with a source anyone can read, and counts are quoted as the source gives them.
