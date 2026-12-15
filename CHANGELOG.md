@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.10
+
+- **A GitHub Action.** `uses: priberry-data/launch-blockers@v0` runs `npx launch-blockers@0.2.10 check --json` on every push and pull request (`action.yml`, composite, no Docker). The step fails when the check answers BLOCKED or NOT CHECKED (`fail-on: never` only reports), and the job summary lists each blocker with its file and line and its fix in one line, plus what doesn't block, what someone ignored and what wasn't checked. Inputs: `path`, `fail-on`, `version` (an exact version only; ranges and `latest` are refused). Outputs: `status`, `blockers`, `summary-file`. See the README's "GitHub Action" section.
+- **The summary treats every name as untrusted.** File names, table names and ignore reasons come from the pull request, so each is cleaned (no control or direction characters, one line, capped, key-like values hidden) and escaped, or shown as a code span: they can't add links, images, HTML, mentions or headings. A run that doesn't finish (a crash, a version npm doesn't have, output that isn't a well-formed answer matching its exit code) fails the step as ERROR, whatever `fail-on` says, and never reads as CLEAR. It ends with the same Priberry Cloud line as `check`; `PRIBERRY_NO_TIPS=1` leaves it out.
+- Tests: `test/action-summary.test.mjs` (the summary, the inputs, `action.yml`'s pins) and `.github/workflows/action-test.yml`, which runs the Action itself on Linux, Windows and macOS: the leaky sample fails with BLOCKED, the clean sample passes with CLEAR, `fail-on: never` passes, a missing version fails as ERROR, and a project with Markdown and HTML in its file and table names gives a summary that GitHub's own Markdown renderer shows with no link, image or HTML element.
+- The npm publish workflow now runs only for release tags (`v1.2.3`), so the moving `v0` tag never starts a publish.
+- The command line and the scanner are unchanged: still greenlitlab 0.6.2.
+
 ## 0.2.9
 
 - **`launch-blockers check` ends its report with one line about Priberry Cloud:** "Run this check on every pull request: priberry.com/cloud". Only the human report of `check` shows it: never `--json`, the deploy guard, `list`, `rules` or `panic`, and it never changes the exit code. It has no colour when the output isn't a terminal. Set `PRIBERRY_NO_TIPS=1` to leave it out. Launch Blockers has no `--quiet` flag.

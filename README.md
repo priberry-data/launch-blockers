@@ -30,6 +30,7 @@ launch-blockers · BLOCKED
 | About to launch | `npx launch-blockers check` in your project folder | 1 minute |
 | Using Claude Code | `npx launch-blockers install`, then ask Claude to "run the launch-blockers skill". Deploys are now checked first. | 1 minute |
 | Not a developer (Lovable, Bolt, Base44) | Open [PLAYBOOK.md](PLAYBOOK.md) and paste each fix prompt into your builder | 10 minutes |
+| Reviewing pull requests on GitHub | Add the [GitHub Action](#github-action): the check runs on every push and pull request | 2 minutes |
 | Wondering if your live app leaks right now | `npx greenlitlab yourapp.com --mine` (your own app only) | 2 minutes |
 
 A key already leaked? Run `npx launch-blockers panic <provider>` or see [KEY-PANIC.md](KEY-PANIC.md): revoke it first, then fix the code.
@@ -87,6 +88,44 @@ The guard carries its own copy of the check, so nothing is downloaded at deploy 
 Checked a finding yourself and it's fine (say, Row Level Security switched on in the dashboard)? Add its id and your reason to `.launch-blockers-ignore`. A line without a reason doesn't count. When a serious finding is ignored, you're asked before each deploy, with your reason shown. The skill tells your agent never to write that file itself.
 
 Use `--global` to install for every project. The skill is also written to `.agents/skills`, which Codex, Cursor, Gemini CLI and Copilot read; the deploy guard is for Claude Code today. Tested on macOS, Linux and Windows, with Node 20 and 24, on every push.
+
+## GitHub Action
+
+The same check on every push and pull request. The step fails when the check answers BLOCKED, and the job summary lists each blocker with its file and line and the fix in one line.
+
+```yaml
+# .github/workflows/launch-blockers.yml
+name: Launch Blockers
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: priberry-data/launch-blockers@v0
+```
+
+`@v0` moves to each new 0.x release. To pin one release exactly, use its full commit SHA, which `git ls-remote https://github.com/priberry-data/launch-blockers refs/tags/v0.2.10` prints:
+
+```yaml
+      - uses: priberry-data/launch-blockers@<full commit SHA> # v0.2.10
+```
+
+| Input | Default | What it does |
+|---|---|---|
+| `path` | `.` | The folder to check, from the repository root (for example `apps/web`). |
+| `fail-on` | `blockers` | `blockers` fails the step on BLOCKED, and on NOT CHECKED (part of the project couldn't be read, so the check can't say CLEAR). `never` only reports. |
+| `version` | the release you use | The exact launch-blockers version to run from npm. Ranges and `latest` are refused. |
+
+Outputs: `status` (BLOCKED, CLEAR, NOT CHECKED, or ERROR when the check did not finish), `blockers` (how many) and `summary-file` (the summary as a Markdown file).
+
+- **The summary** gives the answer, each blocker with its file, line and fix, what doesn't block, what someone ignored in `.launch-blockers-ignore`, and what wasn't checked. For the fix prompts, run `npx launch-blockers check` on your computer.
+- **File and table names are shown as text.** A pull request chooses its own file names, so any Markdown or HTML in them is escaped: they can't add links, images or mentions to the summary. Keys are never shown, only their kind and line.
+- **A run that doesn't finish fails the step**, even with `fail-on: never`: a crash, or a version npm doesn't have, never reads as CLEAR.
+- **What it runs:** `npx launch-blockers@<version> check --json`, one exact version from npm, the release the Action ships with unless you set `version`. It needs no token and no account. Your code is read on the runner and isn't uploaded; the only download is the package from npm. It works on Linux, Windows and macOS runners with Node 20 or newer, and sets up Node 24 for the job if the runner's Node is older.
+- The summary ends with the same line about Priberry Cloud as the command line. To leave it out, set `PRIBERRY_NO_TIPS: 1` in the job's `env`.
 
 ## The 1-in-5 File: rules for your AI builder
 

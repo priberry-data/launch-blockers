@@ -1,0 +1,78 @@
+name: Launch Blockers check
+description: Fails a pull request whose code has a known way AI-built apps leak their users' data, with each blocker, its file and line, and the fix in the job summary.
+author: Priberry
+branding:
+  icon: shield
+  color: red
+
+inputs:
+  path:
+    description: The folder to check, relative to the repository root.
+    default: "."
+  fail-on:
+    description: "blockers: fail the step when the check answers BLOCKED or NOT CHECKED. never: only report."
+    default: blockers
+  version:
+    description: The exact launch-blockers version to run from npm (x.y.z). The default is the release this Action ships with.
+    default: "0.2.10"
+
+outputs:
+  status:
+    description: BLOCKED, CLEAR, NOT CHECKED, or ERROR when the check did not finish.
+    value: ${{ steps.check.outputs.status }}
+  blockers:
+    description: How many blockers were found.
+    value: ${{ steps.check.outputs.blockers }}
+  summary-file:
+    description: Path to the job summary as a Markdown file.
+    value: ${{ steps.check.outputs.summary-file }}
+
+runs:
+  using: composite
+  steps:
+    # Runners from GitHub have Node 20 or newer; anything else gets Node 24 for this job.
+    - id: node
+      shell: bash
+      run: |
+        if node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 20 ? 0 : 1)' >/dev/null 2>&1; then
+          echo "setup=false" >> "$GITHUB_OUTPUT"
+        else
+          echo "setup=true" >> "$GITHUB_OUTPUT"
+        fi
+
+    - if: steps.node.outputs.setup == 'true'
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version: 24
+
+    # Inputs arrive as environment variables, never pasted into the script. The check runs from an empty folder, so
+    # nothing in the repository (an .npmrc, a package.json) changes which launch-blockers npm installs.
+    - id: check
+      shell: bash
+      env:
+        LB_PATH: ${{ inputs.path }}
+        LB_FAIL_ON: ${{ inputs.fail-on }}
+        LB_VERSION: ${{ inputs.version }}
+        npm_config_audit: "false"
+        npm_config_fund: "false"
+        npm_config_update_notifier: "false"
+        npm_config_ignore_scripts: "true"
+      run: |
+        summary="$GITHUB_ACTION_PATH/scripts/action-summary.mjs"
+        LB_TMP="$(node -e 'const fs = require("fs"), path = require("path"), os = require("os"); console.log(fs.mkdtempSync(path.join(process.env.RUNNER_TEMP || os.tmpdir(), "launch-blockers-")))')"
+        export LB_TMP LB_OUT="$LB_TMP/check.json" LB_ERR="$LB_TMP/stderr.txt"
+        node "$summary" --check-inputs || exit 1
+        dir="$(node -e 'console.log(require("path").resolve(process.env.GITHUB_WORKSPACE || ".", process.env.LB_PATH || "."))')"
+        cd "$LB_TMP"
+        # Download once, up to three tries, so a slow registry isn't read as an answer.
+        for try in 1 2 3; do
+          got="$(npx --yes "launch-blockers@$LB_VERSION" --version 2>>"$LB_TMP/install.txt")" || got=""
+          [ "${got%$'\r'}" = "$LB_VERSION" ] && break
+          [ "$try" = 3 ] || sleep 10
+        done
+        set +e
+        npx --yes "launch-blockers@$LB_VERSION" check --json -- "$dir" > "$LB_OUT" 2> "$LB_ERR"
+        LB_EXIT=$?
+        set -e
+        [ -s "$LB_ERR" ] || cp "$LB_TMP/install.txt" "$LB_ERR" 2>/dev/null || true
+        LB_EXIT="$LB_EXIT" node "$summary"

@@ -1,0 +1,121 @@
+# Runs this repository's GitHub Action (uses: ./) the way a user's workflow does, on Linux, Windows and macOS:
+# the leaky sample must fail the step with BLOCKED, the clean sample must pass with CLEAR, fail-on: never must report
+# without failing, a version npm doesn't have must fail as ERROR (never CLEAR), and on Linux a project whose file and
+# table names are Markdown and HTML must give a summary that GitHub renders with no link, image or HTML element.
+# Until a release is on npm, the steps run the newest launch-blockers npm has; the step without a version input (the
+# Action's own default) runs once the version in package.json is on npm.
+name: Action test
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  action:
+    name: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Pick the launch-blockers version
+        id: pick
+        shell: bash
+        run: |
+          v=$(node -p "require('./package.json').version")
+          for try in 1 2 3; do
+            latest=$(npm view launch-blockers version 2>/dev/null) && [ -n "$latest" ] && break
+            sleep 10
+          done
+          if [ "$(npm view "launch-blockers@$v" version 2>/dev/null)" = "$v" ]; then
+            echo "version=$v" >> "$GITHUB_OUTPUT"; echo "default=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=$latest" >> "$GITHUB_OUTPUT"; echo "default=false" >> "$GITHUB_OUTPUT"
+            echo "launch-blockers $v isn't on npm yet: running $latest"
+          fi
+
+      - name: Leaky sample
+        id: leaky
+        continue-on-error: true
+        uses: ./
+        with:
+          path: samples/leaky
+          version: ${{ steps.pick.outputs.version }}
+      - name: The leaky sample fails the step with BLOCKED
+        shell: bash
+        env: { NAME: leaky, OUTCOME: "${{ steps.leaky.outcome }}", WANT_OUTCOME: failure, STATUS: "${{ steps.leaky.outputs.status }}", WANT_STATUS: BLOCKED }
+        run: node scripts/action-selftest.mjs expect
+
+      - name: Clean sample
+        id: clean
+        continue-on-error: true
+        uses: ./
+        with:
+          path: samples/clean
+          version: ${{ steps.pick.outputs.version }}
+      - name: The clean sample passes with CLEAR
+        shell: bash
+        env: { NAME: clean, OUTCOME: "${{ steps.clean.outcome }}", WANT_OUTCOME: success, STATUS: "${{ steps.clean.outputs.status }}", WANT_STATUS: CLEAR }
+        run: node scripts/action-selftest.mjs expect
+
+      - name: Leaky sample, fail-on never
+        id: never
+        continue-on-error: true
+        uses: ./
+        with:
+          path: samples/leaky
+          fail-on: never
+          version: ${{ steps.pick.outputs.version }}
+      - name: fail-on never reports BLOCKED without failing
+        shell: bash
+        env: { NAME: fail-on-never, OUTCOME: "${{ steps.never.outcome }}", WANT_OUTCOME: success, STATUS: "${{ steps.never.outputs.status }}", WANT_STATUS: BLOCKED }
+        run: node scripts/action-selftest.mjs expect
+
+      - name: Clean sample, the Action's default version
+        id: default
+        if: steps.pick.outputs.default == 'true'
+        continue-on-error: true
+        uses: ./
+        with:
+          path: samples/clean
+      - name: The default version runs and passes
+        if: steps.pick.outputs.default == 'true'
+        shell: bash
+        env: { NAME: default-version, OUTCOME: "${{ steps.default.outcome }}", WANT_OUTCOME: success, STATUS: "${{ steps.default.outputs.status }}", WANT_STATUS: CLEAR }
+        run: node scripts/action-selftest.mjs expect
+
+      - name: A version npm doesn't have
+        id: crash
+        continue-on-error: true
+        uses: ./
+        with:
+          path: samples/clean
+          version: 0.0.1
+      - name: A run that can't finish fails as ERROR, never CLEAR
+        shell: bash
+        env: { NAME: crash, OUTCOME: "${{ steps.crash.outcome }}", WANT_OUTCOME: failure, STATUS: "${{ steps.crash.outputs.status }}", WANT_STATUS: ERROR }
+        run: node scripts/action-selftest.mjs expect
+
+      # File names with < > | " are not allowed on Windows, so the crafted project is made and checked on Linux.
+      - name: Make a project with crafted file and table names
+        if: runner.os == 'Linux'
+        shell: bash
+        run: node scripts/action-selftest.mjs crafted "$RUNNER_TEMP/crafted"
+      - name: Crafted names
+        id: crafted
+        if: runner.os == 'Linux'
+        continue-on-error: true
+        uses: ./
+        with:
+          path: ${{ runner.temp }}/crafted
+          version: ${{ steps.pick.outputs.version }}
+      - name: The summary escapes the crafted names
+        if: runner.os == 'Linux'
+        shell: bash
+        env: { NAME: crafted, OUTCOME: "${{ steps.crafted.outcome }}", WANT_OUTCOME: failure, STATUS: "${{ steps.crafted.outputs.status }}", WANT_STATUS: BLOCKED, CRAFTED: "1", SUMMARY_FILE: "${{ steps.crafted.outputs.summary-file }}", GITHUB_TOKEN: "${{ github.token }}" }
+        run: node scripts/action-selftest.mjs expect
