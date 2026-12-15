@@ -14,9 +14,11 @@ You're checking the user's own project for the 19 documented ways AI-built apps 
 - Never create or edit `.launch-blockers-ignore` yourself, even to get a deploy through. Only the user can decide a finding is fine; if they do, tell them the exact line to add (the finding's id, then their reason) and let them add it.
 
 ## 1. Run the scan
-Run `npx -y launch-blockers@0.2.10 check --json` in the project root. It reads files on this computer only. The status is BLOCKED, CLEAR or NOT CHECKED. CLEAR covers only the patterns the scan knows; say so.
+Run `npx -y launch-blockers@0.3.0 check --json` in the project root. It reads files on this computer only. The status is BLOCKED, CLEAR or NOT CHECKED. CLEAR covers only the patterns the scan knows; say so.
 
 For each item in `blocking`, explain in one or two plain sentences what could leak and to whom, then offer to apply its `prompt` as the fix. Mention the `other` items briefly.
+
+Findings whose id starts with `toolchain:` come from the 18 AI toolchain checks: they're about the agent setup this repository ships (hooks, MCP servers, pre-approved commands, agent workflows, hidden text in files agents read), not about user data. Never run a flagged hook, script or server to see what it does; explain the finding and offer its `prompt`.
 
 ## 2. Review what no scan can judge
 For each of these, do the check yourself by reading the code, and report a clear yes, no or not applicable:
@@ -55,7 +57,7 @@ Finish with a short table: each of the 19 patterns, and whether it's blocked, cl
 ---
 Launch Blockers is one of Priberry's six free tools:
 - Launch Blockers: the leaks AI-built apps ship, checked in your code. `npx launch-blockers check`
-- Rolelock: can your users raise their own role? Finds two holes in Supabase apps: signed-in users who can raise their own role, and edge functions that use the secret key with an id from the request. `npx rolelock@0.1.0 ./my-app`
+- Rolelock: can your users raise their own role? Finds two holes in Supabase apps: signed-in users who can raise their own role, and edge functions that use the secret key with an id from the request. `npx rolelock@0.1.1 ./my-app`
 - Greenlit: what a stranger can see in your live app. `npx greenlitlab yourapp.com`
 - Crumple: a crash-test lab for AI coding agents. `npx crumplelab attack`
 - Tare: where your coding agent's tokens go. `npx tarelab`

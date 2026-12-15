@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0
+
+- **AI toolchain checks.** `check` (and the GitHub Action, and the deploy guard) now also reads the agent setup a repository ships, with 18 checks: agent hooks that download and run code, read keys, write to startup files or talk to the network; MCP servers started from a downloaded script or without a pinned version; every shell command, or a network tool, pre-approved; bypass-permissions mode in the shared settings; every repository MCP server trusted without asking; plugin marketplaces without a pinned commit; GitHub workflows that run an AI agent on `pull_request_target` (critical when they check out the pull request's code), for anyone (`"*"`), or with `write-all`; agents run with their checks off in scripts; and invisible text in `CLAUDE.md`, `AGENTS.md`, Cursor rules and project skills. Covers Claude Code, Codex, Gemini CLI, Cursor and VS Code. See "AI toolchain checks" in the README and `launch-blockers list`.
+- Critical and high toolchain findings block like any other finding, so an Action on `@v0` can now fail on them; medium ones (an MCP server or hook without a pinned version, a hook that talks to the network, an unpinned marketplace, a skip-permissions flag in a script) are listed and don't block. Ids look like `toolchain:auto-approve-shell:.claude/settings.json`, and `.launch-blockers-ignore` takes them like any other id.
+- The rules are Crumple's: one import-free file, `src/toolchain.mjs` in crumplelab 0.5.0 (an exact dependency), which `crumple scan` runs too. The deploy guard carries its own copy, like the scanner. These checks are listed apart from the 19 leak patterns and aren't counted in them.
+- "Not checked" now names the agent setup in your home folder (`~/.claude`, `~/.cursor`, `~/.codex`), with the command that checks it: `npx crumplelab scan`.
+- The rules file (`npx launch-blockers rules`) and the skill pin `rolelock@0.1.1`.
+- The scanner is unchanged: still greenlitlab 0.6.2.
+
 ## 0.2.10
 
 - **A GitHub Action.** `uses: priberry-data/launch-blockers@v0` runs `npx launch-blockers@0.2.10 check --json` on every push and pull request (`action.yml`, composite, no Docker). The step fails when the check answers BLOCKED or NOT CHECKED (`fail-on: never` only reports), and the job summary lists each blocker with its file and line and its fix in one line, plus what doesn't block, what someone ignored and what wasn't checked. Inputs: `path`, `fail-on`, `version` (an exact version only; ranges and `latest` are refused). Outputs: `status`, `blockers`, `summary-file`. See the README's "GitHub Action" section.

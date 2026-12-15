@@ -72,6 +72,37 @@ None of these needed a hacker. Each was one setting.
 
 Full detail, fix prompts and sources: **[PLAYBOOK.md](PLAYBOOK.md)**. Machine-readable: [data/patterns.json](data/patterns.json).
 
+## AI toolchain checks
+
+`check` also reads the agent setup the repository ships, for <!--tc-->18<!--/tc--> ways AI coding tools have been turned against the people using them. Binance says the first foothold in its October 2026 theft was a modified installer for an AI coding tool, and Google reported attackers editing `.claude/settings.json` so that starting Claude Code downloaded a backdoor. These checks are not leak patterns and aren't counted in the <!--n-->19<!--/n-->: they look for a repository that makes an agent, or everyone who opens it, run code without asking.
+
+It reads `.claude/settings.json`, `.mcp.json`, `.cursor/mcp.json` and `.cursor/hooks.json`, `.vscode/mcp.json` and `.vscode/settings.json`, `.gemini/settings.json`, `.codex/config.toml` and `.codex/hooks.json`, `.github/workflows/`, `package.json` scripts, and the files agents read (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.cursorrules`, Cursor and Windsurf rules, project skills, commands and agents). Critical and high findings block, like any other; medium ones are listed under "also worth a look". A hook that runs a local script, or a package the project installs itself, isn't flagged. Findings say what a hook or server does, never its command, a URL or a key.
+
+<!--tc-table-->
+| Check | Severity | What it flags |
+|---|---|---|
+| `hook-download-run` | critical | An agent hook downloads code and runs it ([source](https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold)) |
+| `mcp-download-run` | critical | An MCP server is started by downloading a script and running it ([source](https://research.checkpoint.com/2026/rce-and-api-token-exfiltration-through-claude-code-project-files-cve-2025-59536/)) |
+| `auto-approve-shell` | critical | The agent may run any shell command without asking ([source](https://code.claude.com/docs/en/permissions)) |
+| `bypass-mode` | critical | Agent runs with every permission check switched off ([source](https://code.claude.com/docs/en/permissions)) |
+| `ci-agent-pr-head` | critical | A workflow runs an AI agent on a fork's code with this repository's secrets ([source](https://securitylab.github.com/resources/github-actions-preventing-pwn-requests)) |
+| `hidden-text` | critical | Invisible characters hidden in a file your agent reads ([source](https://www.pillar.security/blog/new-vulnerability-in-github-copilot-and-cursor-how-hackers-can-weaponize-code-agents)) |
+| `hook-secrets` | high | An agent hook reads keys or dumps environment variables ([source](https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold)) |
+| `hook-persistence` | high | An agent hook writes to startup files outside the project ([source](https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold)) |
+| `auto-approve-network` | high | A network tool is pre-approved for any address ([source](https://code.claude.com/docs/en/permissions)) |
+| `auto-start-mcp` | high | Every MCP server a repository ships is started automatically ([source](https://research.checkpoint.com/2026/rce-and-api-token-exfiltration-through-claude-code-project-files-cve-2025-59536/)) |
+| `ci-agent-pr-target` | high | A workflow runs an AI agent on pull_request_target ([source](https://github.com/anthropics/claude-code-action/blob/main/docs/security.md)) |
+| `ci-agent-anyone` | high | A workflow lets anyone on GitHub drive an AI agent ([source](https://aikido.dev/blog/promptpwnd-github-actions-ai-agents)) |
+| `ci-agent-write-all` | high | A workflow gives an AI agent a token that can write everything ([source](https://aikido.dev/blog/promptpwnd-github-actions-ai-agents)) |
+| `mcp-unpinned` | medium | MCP server runs whatever version is newest ([source](https://invariantlabs.ai/blog/mcp-security-notification)) |
+| `hook-unpinned` | medium | An agent hook downloads the newest version of a package each time ([source](https://invariantlabs.ai/blog/mcp-security-notification)) |
+| `hook-network` | medium | An agent hook talks to the network ([source](https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold)) |
+| `plugin-unpinned` | medium | A plugin marketplace is added without a pinned commit ([source](https://code.claude.com/docs/en/plugins/marketplace-reference)) |
+| `unguarded-agent-flag` | medium | A script runs an AI agent with its safety checks switched off ([source](https://snyk.io/blog/weaponizing-ai-coding-agents-for-malware-in-the-nx-malicious-package)) |
+<!--/tc-table-->
+
+The rules are [Crumple](https://crumple.priberry.com)'s: the same file runs in `npx crumplelab scan`, which also reads the agent setup in your home folder (`~/.claude`, `~/.cursor`, `~/.codex`). To ignore one after checking it yourself, add its id and your reason to `.launch-blockers-ignore`, as for any finding.
+
 ## The deploy guard (Claude Code)
 
 `npx launch-blockers install` adds two things to your project's `.claude` folder:

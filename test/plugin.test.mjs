@@ -43,6 +43,11 @@ test("plugin: the guard's copies of the scan exist and match their sources (gree
   for (const f of ["scan.mjs", "scan-files.mjs", "check-files.mjs", "check.mjs"]) assert.ok(fs.existsSync(hook(f)), `hooks/launch-blockers/${f} exists`);
   assert.equal(lf(read(hook("check-files.mjs"))), lf(read(ROOT, "src", "check-files.mjs")), "check-files.mjs: run npm run plugin");
   for (const f of ["scan.mjs", "scan-files.mjs"]) assert.equal(lf(read(hook(f))), lf(read(greenlit, f)), `${f} is the installed greenlitlab's: run npm install, then npm run plugin`);
+  // The AI toolchain checks are crumplelab's file, copied whole.
+  const crumple = path.join(path.dirname(createRequire(import.meta.url).resolve("crumplelab/package.json")), "src");
+  assert.equal(lf(read(hook("toolchain.mjs"))), lf(read(crumple, "toolchain.mjs")), "toolchain.mjs is the installed crumplelab's: run npm install, then npm run plugin");
+  assert.match(read(hook("check-files.mjs")), /from "\.\/toolchain\.mjs"/);
+  assert.match(read(hook("check.mjs")), /from "\.\/toolchain\.mjs"/);
   // The guard's scan imports only what sits next to it.
   assert.match(read(hook("scan.mjs")), /from "\.\/scan-files\.mjs"/);
   assert.match(read(hook("check-files.mjs")), /from "\.\/scan-files\.mjs"/);

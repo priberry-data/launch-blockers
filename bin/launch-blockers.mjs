@@ -13,7 +13,7 @@ const HELP = `launch-blockers ${VERSION}: the ways AI-built apps leak their user
   npx launch-blockers check --json       the same, as JSON
   npx launch-blockers install            add the skill and the deploy guard to Claude Code for this project
   npx launch-blockers install --global   the same, for every project
-  npx launch-blockers list               every pattern, with the incident behind it
+  npx launch-blockers list               every pattern, with the incident behind it, and the AI toolchain checks
   npx launch-blockers rules              write the 1-in-5 File (security rules for your AI builder) into AGENTS.md
   npx launch-blockers rules --claude     the same, into CLAUDE.md (--cursor: .cursor/rules/launch-blockers.mdc)
   npx launch-blockers rules --print      print the rules, to paste into Lovable Knowledge or .windsurfrules
@@ -63,7 +63,13 @@ else if (cmd === "check") {
 } else if (cmd === "list") {
   const { patterns } = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "patterns.json"), "utf8"));
   if (opt.json) console.log(JSON.stringify(patterns, null, 2));
-  else patterns.forEach((p, i) => console.log(`${String(i + 1).padStart(2)}. ${p.title}  [${p.severity}, ${p.detection}]\n    ${p.incidents.map((x) => `${x.date} ${x.title}`).join(" · ") || "rule: " + (p.rules[0]?.source_name || "")}`));
+  else {
+    patterns.forEach((p, i) => console.log(`${String(i + 1).padStart(2)}. ${p.title}  [${p.severity}, ${p.detection}]\n    ${p.incidents.map((x) => `${x.date} ${x.title}`).join(" · ") || "rule: " + (p.rules[0]?.source_name || "")}`));
+    // The AI toolchain checks: crumplelab's rules for the agent setup a repository ships (also run by crumple scan).
+    const { RULES } = await import("../src/toolchain.mjs");
+    console.log(`\nPlus ${RULES.length} AI toolchain checks on the agent setup this repository ships (hooks, MCP servers, approvals, agent workflows, hidden text):`);
+    for (const r of RULES) console.log(`    ${r.rule.padEnd(22)} [${r.severity}] ${r.title}\n    ${" ".repeat(22)} ${r.ref}`);
+  }
 } else if (cmd === "rules") {
   const { writeRules, rulesText } = await import("../src/rules.mjs");
   if (opt.claude && opt.cursor) {

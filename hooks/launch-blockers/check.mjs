@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { readFolder } from "./scan.mjs";
 import { checkFiles, IGNORE_FILE, LIST_SKIP, SCHEMA } from "./check-files.mjs";
+import { TOOLCHAIN_FILES, TOOLCHAIN_DIRS, MAX_BYTES } from "./toolchain.mjs";
 
 export * from "./check-files.mjs";
 
@@ -26,6 +27,32 @@ function listFiles(root, max = 4000) {
   return out;
 }
 
+// The agent setup files the AI toolchain checks read: Greenlit's reader skips .claude/ and never reads Markdown.
+// Root-level files and folders only, the same paths toolchain.mjs's wantsPath accepts from memory.
+function readToolchain(root, files) {
+  const add = (name) => {
+    const cur = files.get(name);
+    if (cur != null) return; // already read, or left for greenlitlab's reader to read later
+    try {
+      const full = path.join(root, ...name.split("/"));
+      const st = fs.statSync(full);
+      if (st.isFile() && st.size <= MAX_BYTES) files.set(name, fs.readFileSync(full));
+    } catch {}
+  };
+  const list = (dir, dirsOnly) => {
+    try {
+      return fs.readdirSync(path.join(root, ...dir.split("/")), { withFileTypes: true }).filter((e) => (dirsOnly ? e.isDirectory() : !e.isDirectory())).map((e) => e.name);
+    } catch {
+      return [];
+    }
+  };
+  for (const f of TOOLCHAIN_FILES) add(f);
+  for (const d of TOOLCHAIN_DIRS) {
+    const dirs = d.endsWith("/*") ? list(d.slice(0, -2), true).map((x) => `${d.slice(0, -2)}/${x}`) : [d];
+    for (const dir of dirs) for (const e of list(dir, false)) add(`${dir}/${e}`);
+  }
+}
+
 // The folder on this computer: greenlitlab's reader, plus every file name (for the notes on what wasn't checked)
 // and the ignore file.
 export function check(dir = ".") {
@@ -37,6 +64,7 @@ export function check(dir = ".") {
     return { schema: SCHEMA, status: "NOT CHECKED", dir, files: 0, reason: e.message, blocking: [], other: [], ignored: [], notChecked: [] };
   }
   for (const f of listFiles(root)) if (!input.files.has(f)) input.files.set(f, null);
+  readToolchain(root, input.files);
   try {
     input.files.set(IGNORE_FILE, fs.readFileSync(path.join(root, IGNORE_FILE)));
   } catch {

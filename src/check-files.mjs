@@ -4,6 +4,7 @@
 // scan can see, so "CLEAR" never means more than it checked. check.mjs reads a folder on this computer into the
 // same Map for the command line and the deploy guard.
 import { scanFiles } from "./scan-files.mjs";
+import { checkToolchain, wantsPath } from "./toolchain.mjs";
 
 
 // Findings whose leak the simulator plays get a link to a replay of exactly that leak, on a pretend app.
@@ -72,6 +73,28 @@ export const ignoreId = (id) => (/[\s"]/.test(id) ? JSON.stringify(id) : id);
 // "..", NUL, the same as another) that looks like one of these means part of the project went unread.
 const COULD_MATTER = /\.(sql|rules|toml|json|jsonc|js|jsx|ts|tsx|mjs|cjs|py|vue|svelte|astro|ya?ml)$|(^|\/)(\.env[^/]*|\.dev\.vars)$/i;
 const textOf = (v) => (v == null ? null : typeof v === "string" ? v : new TextDecoder("utf-8", { ignoreBOM: true }).decode(v));
+// greenlitlab's folder reader leaves a marker for a file it reads later, and a reader on the Map for it.
+const LAZY = Symbol.for("greenlitlab.scanFiles.lazy");
+
+// The AI toolchain checks (crumplelab's src/toolchain.mjs) over the agent setup files in the Map: agent settings,
+// hooks, MCP configs, workflows, package.json scripts and the instruction files agents read.
+function toolchainFindings(map) {
+  const files = new Map();
+  for (const [k, v] of map) {
+    const name = String(k).replace(/\\/g, "/").replace(/^(\.\/)+/, "");
+    if (!wantsPath(name)) continue;
+    let content = v;
+    if (content === LAZY) {
+      try {
+        content = map[LAZY]?.(k) ?? null;
+      } catch {
+        content = null;
+      }
+    }
+    if (content != null && typeof content !== "symbol") files.set(name, content);
+  }
+  return checkToolchain(files).map((f) => ({ id: f.id, severity: f.severity, where: f.where, title: f.title, why: f.why, fix: f.fix, first: null, prompt: f.prompt, ref: f.ref, ...(f.line ? { line: f.line } : {}) }));
+}
 
 // files: a Map (or a plain object) of path, relative to the project, to content, or null for a file whose content
 // wasn't sent. "\" in a path is read as "/".
@@ -93,6 +116,7 @@ export function checkFiles(input, opts = {}) {
     notChecked.push({ pattern: "live-db-differs", what: "Your live database", how: "Rules changed in the Supabase or Firebase console never show up in files. Check the live app: npx greenlitlab <your-app-url> --mine" });
   }
   notChecked.push({ pattern: "client-side-auth", what: "Who-can-see-what logic in your own code", how: "No pattern scan can judge this. The launch-blockers skill walks your agent through it." });
+  notChecked.push({ pattern: "agent-setup-home", what: "The agent setup in your own home folder (~/.claude, ~/.cursor, ~/.codex)", how: "Only the repository's agent files are read here. Check your own with: npx crumplelab scan" });
   if (scan.gitUnavailable) notChecked.push({ pattern: "env-committed", what: "Whether a .env file is committed", how: "This folder isn't a git repository (or git isn't installed), so tracked files couldn't be listed." });
 
   // Other checkouts inside this one (git worktrees, submodules) are skipped as separate projects. One where the app's
@@ -120,6 +144,7 @@ export function checkFiles(input, opts = {}) {
             : null;
   // A whole table readable by anyone is fine for products or courses and a leak for people's data: block those.
   const findings = [];
+  const toolchain = toolchainFindings(map);
   for (const f of scan.findings) {
     if (f.id === "scan:public-read:everyone" && Array.isArray(f.tables)) {
       const people = f.tables.filter((t) => isSensitive(t.table) || t.people || (isPeople(t.table) && t.known !== true));
@@ -131,6 +156,7 @@ export function checkFiles(input, opts = {}) {
     }
     findings.push(f);
   }
+  findings.push(...toolchain);
   const ignores = readIgnores(textOf(map.get(IGNORE_FILE)));
   const ignored = [];
   const live = [];
@@ -142,6 +168,7 @@ export function checkFiles(input, opts = {}) {
   const blocking = live.filter((f) => BLOCKS.has(f.severity));
   const other = live.filter((f) => !BLOCKS.has(f.severity));
   if (partial) {
+    if (blocking.length && scan.files === 0) return { ...base, status: "BLOCKED", reason: "No app code files were found here, so only the agent setup was checked: these blockers are in it.", blocking, other, ignored, notChecked };
     if (blocking.length) return { ...base, status: "BLOCKED", reason: `${partial} Some files couldn't be checked, so there may be more: these blockers were found in the ones that were.`, blocking, other, ignored, notChecked };
     return { ...base, status: "NOT CHECKED", reason: partial, blocking: [], other: [], ignored: [], notChecked };
   }
@@ -157,7 +184,7 @@ export function render(r, { color = false } = {}) {
   if (r.reason) lines.push(`  ${r.reason}`, "");
   if (r.blocking.length) {
     lines.push(`${r.blocking.length} thing${r.blocking.length > 1 ? "s" : ""} to fix before you launch:`);
-    r.blocking.forEach((f, i) => lines.push(``, `${i + 1}. ${f.title}  [${f.severity}]`, `   ${f.where}`, `   ${f.why}`, `   Fix prompt for your builder:`, `   ${c("2", f.prompt)}`, ...(f.replay ? [`   Watch this leak happen on a pretend app: ${f.replay}`] : [])));
+    r.blocking.forEach((f, i) => lines.push(``, `${i + 1}. ${f.title}  [${f.severity}]`, `   ${f.where}`, `   ${f.why}`, `   Fix prompt for your builder:`, `   ${c("2", f.prompt)}`, ...(f.replay ? [`   Watch this leak happen on a pretend app: ${f.replay}`] : []), ...(f.ref && !f.replay ? [`   Background: ${f.ref}`] : [])));
     lines.push("", `Checked one yourself and it's fine (say, RLS turned on in the dashboard)? Add a line to ${IGNORE_FILE}: its id from the list below, then why. Only a person should do this, never an agent.`, ...r.blocking.map((f) => `   ${ignoreId(f.id)}`), "");
   } else if (r.status === "CLEAR") lines.push(`Nothing in the ${r.files} files read matches a known leak pattern.`, "");
   if (r.ignored?.length) lines.push(`Ignored by you in ${IGNORE_FILE}:`, ...r.ignored.map((f) => `  - ${f.title} (${f.id}): ${f.reason}`), "");

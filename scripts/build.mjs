@@ -3,11 +3,14 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { RULES } from "../src/toolchain.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const { version: VERSION } = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
 const { patterns, version: DATA_DATE } = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "patterns.json"), "utf8"));
 const N = patterns.length;
+// The AI toolchain checks are crumplelab's (src/toolchain.mjs): listed apart from the leak patterns, never counted in N.
+const TC = RULES.length;
 const DETECT = { scan: "found by `launch-blockers check`", "agent-review": "reviewed by your agent (the skill)", "outside-check": "only visible on the live app" };
 const sources = (p) =>
   [...p.incidents.map((i) => `- **${i.date}, ${i.title}.** ${i.what}${i.note ? ` *(${i.note})*` : ""} [${i.source_name}](${i.source_url})`), ...p.rules.map((r) => `- **Rule:** [${r.source_name}](${r.source_url})`)].join("\n");
@@ -75,6 +78,8 @@ Run \`npx -y launch-blockers@${VERSION} check --json\` in the project root. It r
 
 For each item in \`blocking\`, explain in one or two plain sentences what could leak and to whom, then offer to apply its \`prompt\` as the fix. Mention the \`other\` items briefly.
 
+Findings whose id starts with \`toolchain:\` come from the ${TC} AI toolchain checks: they're about the agent setup this repository ships (hooks, MCP servers, pre-approved commands, agent workflows, hidden text in files agents read), not about user data. Never run a flagged hook, script or server to see what it does; explain the finding and offer its \`prompt\`.
+
 ## 2. Review what no scan can judge
 For each of these, do the check yourself by reading the code, and report a clear yes, no or not applicable:
 
@@ -94,7 +99,7 @@ Finish with a short table: each of the ${N} patterns, and whether it's blocked, 
 ---
 Launch Blockers is one of Priberry's six free tools:
 - Launch Blockers: the leaks AI-built apps ship, checked in your code. \`npx launch-blockers check\`
-- Rolelock: can your users raise their own role? Finds two holes in Supabase apps: signed-in users who can raise their own role, and edge functions that use the secret key with an id from the request. \`npx rolelock@0.1.0 ./my-app\`
+- Rolelock: can your users raise their own role? Finds two holes in Supabase apps: signed-in users who can raise their own role, and edge functions that use the secret key with an id from the request. \`npx rolelock@0.1.1 ./my-app\`
 - Greenlit: what a stranger can see in your live app. \`npx greenlitlab yourapp.com\`
 - Crumple: a crash-test lab for AI coding agents. \`npx crumplelab attack\`
 - Tare: where your coding agent's tokens go. \`npx tarelab\`
@@ -107,9 +112,10 @@ const readme = path.join(ROOT, "README.md");
 const withIncident = patterns.filter((p) => p.incidents.length).length;
 const mix = `${withIncident} from dated incidents or studies, ${N - withIncident} from the platform's own rules`;
 const SHORT = { scan: "scan", "agent-review": "agent review", "outside-check": "live check" };
+const tcTable = ["| Check | Severity | What it flags |", "|---|---|---|", ...RULES.map((r) => `| \`${r.rule}\` | ${r.severity} | ${r.title} ([source](${r.ref})) |`)].join("\n");
 const table = ["| # | Pattern | Severity | Found by | On the record |", "|---|---|---|---|---|", ...patterns.map((p, i) => `| ${i + 1} | [${p.title}](PLAYBOOK.md#${i + 1}-${p.id}) | ${p.severity} | ${SHORT[p.detection]} | ${p.incidents[0] ? `${p.incidents[0].title} (${p.incidents[0].date.slice(0, 7)})` : `Rule: ${p.rules[0].source_name}`} |`)].join("\n");
 if (fs.existsSync(readme))
-  fs.writeFileSync(readme, fs.readFileSync(readme, "utf8").replace(/<!--n-->\d+<!--\/n-->/g, `<!--n-->${N}<!--/n-->`).replace(/<!--mix-->[^<]*<!--\/mix-->/, `<!--mix-->${mix}<!--/mix-->`).replace(/<!--table-->[\s\S]*?<!--\/table-->/, `<!--table-->\n${table}\n<!--/table-->`));
+  fs.writeFileSync(readme, fs.readFileSync(readme, "utf8").replace(/<!--n-->\d+<!--\/n-->/g, `<!--n-->${N}<!--/n-->`).replace(/<!--mix-->[^<]*<!--\/mix-->/, `<!--mix-->${mix}<!--/mix-->`).replace(/<!--table-->[\s\S]*?<!--\/table-->/, `<!--table-->\n${table}\n<!--/table-->`).replace(/<!--tc-->\d+<!--\/tc-->/g, `<!--tc-->${TC}<!--/tc-->`).replace(/<!--tc-table-->[\s\S]*?<!--\/tc-table-->/, `<!--tc-table-->\n${tcTable}\n<!--/tc-table-->`));
 // The website: same count, same table, same version.
 const esc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const siteRows = patterns.map((p, i) => {
@@ -117,7 +123,8 @@ const siteRows = patterns.map((p, i) => {
   return `<tr><td>${i + 1}</td><td><a href="https://github.com/priberry-data/launch-blockers/blob/main/PLAYBOOK.md#${i + 1}-${p.id}">${esc(p.title)}</a></td><td class="sev-${p.severity}">${p.severity}</td><td>${SHORT[p.detection]}</td><td><a href="${esc(src.u)}">${esc(src.t)}</a></td></tr>`;
 });
 const siteTable = `<table class="patterns"><thead><tr><th scope="col">#</th><th scope="col">pattern</th><th scope="col">severity</th><th scope="col">found by</th><th scope="col">on the record</th></tr></thead><tbody>\n${siteRows.join("\n")}\n</tbody></table>`;
+const tcList = `<ul class="toolchain">\n${RULES.map((r) => `<li><code>${r.rule}</code> <span class="sev-${r.severity}">${r.severity}</span> <a href="${esc(r.ref)}">${esc(r.title)}</a></li>`).join("\n")}\n</ul>`;
 const sitePath = path.join(ROOT, "site", "index.html");
 if (fs.existsSync(sitePath))
-  fs.writeFileSync(sitePath, fs.readFileSync(sitePath, "utf8").replace(/<!--n-->\d+<!--\/n-->/g, `<!--n-->${N}<!--/n-->`).replace(/<!--v-->[^<]*<!--\/v-->/g, `<!--v-->${VERSION}<!--/v-->`).replace(/<!--mix-->[^<]*<!--\/mix-->/g, `<!--mix-->${mix}<!--/mix-->`).replace(/<!--patterns-->[\s\S]*?<!--\/patterns-->/, `<!--patterns-->\n${siteTable}\n<!--/patterns-->`));
-console.log(`built ${N} patterns: PLAYBOOK.md, skills/launch-blockers/SKILL.md, README count`);
+  fs.writeFileSync(sitePath, fs.readFileSync(sitePath, "utf8").replace(/<!--n-->\d+<!--\/n-->/g, `<!--n-->${N}<!--/n-->`).replace(/<!--v-->[^<]*<!--\/v-->/g, `<!--v-->${VERSION}<!--/v-->`).replace(/<!--mix-->[^<]*<!--\/mix-->/g, `<!--mix-->${mix}<!--/mix-->`).replace(/<!--patterns-->[\s\S]*?<!--\/patterns-->/, `<!--patterns-->\n${siteTable}\n<!--/patterns-->`).replace(/<!--tc-->\d+<!--\/tc-->/g, `<!--tc-->${TC}<!--/tc-->`).replace(/<!--tc-list-->[\s\S]*?<!--\/tc-list-->/, `<!--tc-list-->\n${tcList}\n<!--/tc-list-->`));
+console.log(`built ${N} patterns and ${TC} AI toolchain checks: PLAYBOOK.md, skills/launch-blockers/SKILL.md, README and site`);
