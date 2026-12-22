@@ -115,6 +115,11 @@ test("ai bill: a public form that sends an email isn't an AI bill", () => {
   assert.equal(note(r), undefined);
 });
 
+test("ai bill: a provider this file doesn't know is still reported, not dropped as if it were email", () => {
+  const f = { rule: "public-no-limit", sure: true, prompt: "p", endpoint: { file: "a.ts", line: 1, provider: "brand-new", providerLabel: "Brand New" } };
+  assert.equal(aiBill(new Map([["a.ts", "x"]]), { analyze: () => ({ findings: [f] }) }).findings.length, 1);
+});
+
 test("ai bill: several open calls in one file are one blocker, whose id survives edits above it", () => {
   const two = route().replace("return Response.json(out);", `const b = await client.chat.completions.create({ model: "gpt-5-mini", messages });\n  return Response.json([out, b]);`);
   const a = check(project({ "app/api/chat/route.ts": two }));

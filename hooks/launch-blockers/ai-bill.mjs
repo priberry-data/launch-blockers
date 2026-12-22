@@ -65,16 +65,16 @@ export function aiBill(files, { read = (k, v) => v, analyze: run = analyze } = {
     const result = run(code, { skipped: unread.map((path) => ({ path, why: "not read" })) });
     const gateUnread = unread.some((n) => GATE.test(n));
     const byId = new Map();
-    let unsure = 0;
+    let unsure = 0; // calls that would be findings here if their missing checks were proven
     for (const f of result.findings) {
       if (!f.endpoint) continue; // a key in browser code: Greenlit's scan reports those
-      if (!IS_AI[f.endpoint.provider]) continue; // email and SMS: a sign-up form that sends one is often public on purpose
+      if (IS_AI[f.endpoint.provider] === false) continue; // email and SMS: a sign-up form that sends one is often public on purpose
       const rule = RULES[f.rule];
-      if (!f.sure || (rule && gateUnread)) {
+      if (!rule) continue;
+      if (!f.sure || gateUnread) {
         unsure++;
         continue;
       }
-      if (!rule) continue;
       const { file, line, providerLabel: provider } = f.endpoint;
       const id = `ai-bill:${rule.id}:${file}`;
       const had = byId.get(id);
