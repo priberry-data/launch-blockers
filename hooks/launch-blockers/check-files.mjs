@@ -5,6 +5,7 @@
 // same Map for the command line and the deploy guard.
 import { scanFiles } from "./scan-files.mjs";
 import { checkToolchain, wantsPath } from "./toolchain.mjs";
+import { aiBill } from "./ai-bill.mjs";
 
 
 // Findings whose leak the simulator plays get a link to a replay of exactly that leak, on a pretend app.
@@ -76,6 +77,16 @@ const textOf = (v) => (v == null ? null : typeof v === "string" ? v : new TextDe
 // greenlitlab's folder reader leaves a marker for a file it reads later, and a reader on the Map for it.
 const LAZY = Symbol.for("greenlitlab.scanFiles.lazy");
 
+// One entry of the Map as greenlitlab's reader left it: its content, or null when it can't be read.
+function entry(map, k, v) {
+  if (v !== LAZY) return v;
+  try {
+    return map[LAZY]?.(k) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 // The AI toolchain checks (crumplelab's src/toolchain.mjs) over the agent setup files in the Map: agent settings,
 // hooks, MCP configs, workflows, package.json scripts and the instruction files agents read.
 function toolchainFindings(map) {
@@ -83,14 +94,7 @@ function toolchainFindings(map) {
   for (const [k, v] of map) {
     const name = String(k).replace(/\\/g, "/").replace(/^(\.\/)+/, "");
     if (!wantsPath(name)) continue;
-    let content = v;
-    if (content === LAZY) {
-      try {
-        content = map[LAZY]?.(k) ?? null;
-      } catch {
-        content = null;
-      }
-    }
+    const content = entry(map, k, v);
     if (content != null && typeof content !== "symbol") files.set(name, content);
   }
   return checkToolchain(files).map((f) => ({ id: f.id, severity: f.severity, where: f.where, title: f.title, why: f.why, fix: f.fix, first: null, prompt: f.prompt, ref: f.ref, ...(f.line ? { line: f.line } : {}) }));
@@ -157,6 +161,9 @@ export function checkFiles(input, opts = {}) {
     findings.push(f);
   }
   findings.push(...toolchain);
+  const bill = aiBill(map, { read: (k, v) => entry(map, k, v) });
+  findings.push(...bill.findings);
+  notChecked.push(...bill.notes);
   const ignores = readIgnores(textOf(map.get(IGNORE_FILE)));
   const ignored = [];
   const live = [];
@@ -184,7 +191,7 @@ export function render(r, { color = false } = {}) {
   if (r.reason) lines.push(`  ${r.reason}`, "");
   if (r.blocking.length) {
     lines.push(`${r.blocking.length} thing${r.blocking.length > 1 ? "s" : ""} to fix before you launch:`);
-    r.blocking.forEach((f, i) => lines.push(``, `${i + 1}. ${f.title}  [${f.severity}]`, `   ${f.where}`, `   ${f.why}`, `   Fix prompt for your builder:`, `   ${c("2", f.prompt)}`, ...(f.replay ? [`   Watch this leak happen on a pretend app: ${f.replay}`] : []), ...(f.ref && !f.replay ? [`   Background: ${f.ref}`] : [])));
+    r.blocking.forEach((f, i) => lines.push(``, `${i + 1}. ${f.title}  [${f.severity}]`, `   ${f.where}`, `   ${f.why}`, `   Fix prompt for your builder:`, `   ${c("2", String(f.prompt).replace(/\n/g, "\n   "))}`, ...(f.replay ? [`   Watch this leak happen on a pretend app: ${f.replay}`] : []), ...(f.ref && !f.replay ? [`   Background: ${f.ref}`] : [])));
     lines.push("", `Checked one yourself and it's fine (say, RLS turned on in the dashboard)? Add a line to ${IGNORE_FILE}: its id from the list below, then why. Only a person should do this, never an agent.`, ...r.blocking.map((f) => `   ${ignoreId(f.id)}`), "");
   } else if (r.status === "CLEAR") lines.push(`Nothing in the ${r.files} files read matches a known leak pattern.`, "");
   if (r.ignored?.length) lines.push(`Ignored by you in ${IGNORE_FILE}:`, ...r.ignored.map((f) => `  - ${f.title} (${f.id}): ${f.reason}`), "");

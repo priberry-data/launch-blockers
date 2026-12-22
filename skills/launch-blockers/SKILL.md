@@ -14,11 +14,13 @@ You're checking the user's own project for the 19 documented ways AI-built apps 
 - Never create or edit `.launch-blockers-ignore` yourself, even to get a deploy through. Only the user can decide a finding is fine; if they do, tell them the exact line to add (the finding's id, then their reason) and let them add it.
 
 ## 1. Run the scan
-Run `npx -y launch-blockers@0.3.1 check --json` in the project root. It reads files on this computer only. The status is BLOCKED, CLEAR or NOT CHECKED. CLEAR covers only the patterns the scan knows; say so.
+Run `npx -y launch-blockers@0.4.0 check --json` in the project root. It reads files on this computer only. The status is BLOCKED, CLEAR or NOT CHECKED. CLEAR covers only the patterns the scan knows; say so.
 
 For each item in `blocking`, explain in one or two plain sentences what could leak and to whom, then offer to apply its `prompt` as the fix. Mention the `other` items briefly.
 
 Findings whose id starts with `toolchain:` come from the 18 AI toolchain checks: they're about the agent setup this repository ships (hooks, MCP servers, pre-approved commands, agent workflows, hidden text in files agents read), not about user data. Never run a flagged hook, script or server to see what it does; explain the finding and offer its `prompt`.
+
+Findings whose id starts with `ai-bill:` are about money, not data: a paid AI call that anyone on the internet can make the user pay for. Say so plainly, and offer the `prompt`. If the user says the route is public on purpose, ask whether a hard monthly limit is set in the AI provider's dashboard; the scan can't see that.
 
 ## 2. Review what no scan can judge
 For each of these, do the check yourself by reading the code, and report a clear yes, no or not applicable:

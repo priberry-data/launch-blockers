@@ -80,6 +80,8 @@ For each item in \`blocking\`, explain in one or two plain sentences what could 
 
 Findings whose id starts with \`toolchain:\` come from the ${TC} AI toolchain checks: they're about the agent setup this repository ships (hooks, MCP servers, pre-approved commands, agent workflows, hidden text in files agents read), not about user data. Never run a flagged hook, script or server to see what it does; explain the finding and offer its \`prompt\`.
 
+Findings whose id starts with \`ai-bill:\` are about money, not data: a paid AI call that anyone on the internet can make the user pay for. Say so plainly, and offer the \`prompt\`. If the user says the route is public on purpose, ask whether a hard monthly limit is set in the AI provider's dashboard; the scan can't see that.
+
 ## 2. Review what no scan can judge
 For each of these, do the check yourself by reading the code, and report a clear yes, no or not applicable:
 

@@ -65,6 +65,7 @@ else if (cmd === "check") {
   if (opt.json) console.log(JSON.stringify(patterns, null, 2));
   else {
     patterns.forEach((p, i) => console.log(`${String(i + 1).padStart(2)}. ${p.title}  [${p.severity}, ${p.detection}]\n    ${p.incidents.map((x) => `${x.date} ${x.title}`).join(" · ") || "rule: " + (p.rules[0]?.source_name || "")}`));
+    console.log("\nPlus the AI bill check: a paid AI call anyone on the internet can make you pay for (no sign-in, no request limit, no spending cap).\n    https://priberry.com/research/ai-bill/");
     // The AI toolchain checks: crumplelab's rules for the agent setup a repository ships (also run by crumple scan).
     const { RULES } = await import("../src/toolchain.mjs");
     console.log(`\nPlus ${RULES.length} AI toolchain checks on the agent setup this repository ships (hooks, MCP servers, approvals, agent workflows, hidden text):`);

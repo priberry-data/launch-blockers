@@ -32,7 +32,9 @@ function toolchainSource() {
 // or scripts/plugin.mjs writes them into the Claude Code plugin's hooks/ folder.
 export function writeGuardBundle(hookDir, version) {
   fs.mkdirSync(hookDir, { recursive: true });
-  for (const f of ["classify.mjs", "check.mjs", "check-files.mjs", "run-check.mjs"]) fs.copyFileSync(path.join(ROOT, "src", f), path.join(hookDir, f));
+  for (const f of ["classify.mjs", "check.mjs", "check-files.mjs", "run-check.mjs", "ai-bill.mjs"]) fs.copyFileSync(path.join(ROOT, "src", f), path.join(hookDir, f));
+  fs.rmSync(path.join(hookDir, "ai-bill"), { recursive: true, force: true }); // an older copy may hold files this one doesn't
+  fs.cpSync(path.join(ROOT, "src", "ai-bill"), path.join(hookDir, "ai-bill"), { recursive: true });
   for (const f of ["scan.mjs", "scan-files.mjs"]) fs.copyFileSync(scanSource(f), path.join(hookDir, f));
   fs.copyFileSync(toolchainSource(), path.join(hookDir, "toolchain.mjs"));
   fs.writeFileSync(path.join(hookDir, "guard.mjs"), fs.readFileSync(path.join(ROOT, "src", "guard.mjs"), "utf8").replace("__VERSION__", version), { mode: 0o755 });

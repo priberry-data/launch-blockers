@@ -72,6 +72,20 @@ None of these needed a hacker. Each was one setting.
 
 Full detail, fix prompts and sources: **[PLAYBOOK.md](PLAYBOOK.md)**. Machine-readable: [data/patterns.json](data/patterns.json).
 
+## The AI bill check
+
+A route that calls OpenAI, Anthropic, Gemini or another paid AI for whoever asks is an open tap on your account. About 7 in 10 AI-built apps with an AI feature would let a stranger run up the bill: an AI route left open, or the key in the browser ([the study](https://priberry.com/research/ai-bill/), Priberry, Dec 2026). It isn't a data leak, so it isn't counted in the <!--n-->19<!--/n-->.
+
+`check` follows each paid AI call in your server code back to the routes that reach it (Supabase edge functions, Next.js, TanStack Start, Remix, SvelteKit, Nuxt, Express, Hono and other Node servers).
+
+| Answer | When |
+|---|---|
+| Blocks | Anyone can reach the call: no sign-in check, no request limit and no spending cap |
+| Worth a look, doesn't block | There's a request limit but no spending cap, or any signed-in user can send anything with no limit |
+| Not checked | A sign-in or limit may be there, in code this can't follow |
+
+A hard monthly limit set in the provider's dashboard isn't in your files, so the check can't see it. If the route is public on purpose and you've set one, add its id (`ai-bill:open-ai-call:<file>`) to `.launch-blockers-ignore` with that reason. The analysis is [Meterlock](https://github.com/priberry-data/meterlock)'s, which also covers email and SMS, token caps and bot checks, and comes with a limiter to put in front of the call.
+
 ## AI toolchain checks
 
 `check` also reads the agent setup the repository ships, for <!--tc-->18<!--/tc--> ways AI coding tools have been turned against the people using them. Binance says the first foothold in its October 2026 theft was a modified installer for an AI coding tool, and Google reported attackers editing `.claude/settings.json` so that starting Claude Code downloaded a backdoor. These checks are not leak patterns and aren't counted in the <!--n-->19<!--/n-->: they look for a repository that makes an agent, or everyone who opens it, run code without asking.

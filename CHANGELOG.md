@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0
+
+- **The AI bill check.** `check` (and the GitHub Action, and the deploy guard) now finds paid AI calls that anyone on the internet can make you pay for. It blocks when a route calls OpenAI, Anthropic, Gemini, OpenRouter or another paid AI with no sign-in check, no request limit and no spending cap. 0.3.1 answered CLEAR for these.
+- **An Action on `@v0` can now fail on them.** If a route is public on purpose and has a hard limit at the provider, add its id (`ai-bill:open-ai-call:<file>`) and the reason to `.launch-blockers-ignore`.
+- Smaller gaps never block: a request limit with no spending cap, or a signed-in user free to send anything, are listed under "also worth a look". When a sign-in or limit may be in code the check can't follow, "Not checked" says so. Email and SMS calls aren't reported.
+- The analysis is Meterlock 0.1.1's, copied unedited into `src/ai-bill/` (Meterlock isn't on npm; `SOURCE.json` has the tag and a hash of each file). It's listed apart from the 19 leak patterns and isn't counted in them.
+- The 19 leak patterns and 18 AI toolchain checks are unchanged.
+
 ## 0.3.1
 
 - **The rules file and the skill now name Rolelock 0.1.2.** 0.3.0 named `rolelock@0.1.1`, which can say CLEAR when a hole exists. If you ran `npx launch-blockers rules` before, run `npx launch-blockers@0.3.1 rules` again to update the file in your project.
