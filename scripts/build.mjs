@@ -99,7 +99,7 @@ Finish with a short table: each of the ${N} patterns, and whether it's blocked, 
 ---
 Launch Blockers is one of Priberry's six free tools:
 - Launch Blockers: the leaks AI-built apps ship, checked in your code. \`npx launch-blockers check\`
-- Rolelock: can your users raise their own role? Finds two holes in Supabase apps: signed-in users who can raise their own role, and edge functions that use the secret key with an id from the request. \`npx rolelock@0.1.1 ./my-app\`
+- Rolelock: can your users raise their own role? Finds two holes in Supabase apps: signed-in users who can raise their own role, and edge functions that use the secret key with an id from the request. \`npx rolelock@0.1.2 ./my-app\`
 - Greenlit: what a stranger can see in your live app. \`npx greenlitlab yourapp.com\`
 - Crumple: a crash-test lab for AI coding agents. \`npx crumplelab attack\`
 - Tare: where your coding agent's tokens go. \`npx tarelab\`
