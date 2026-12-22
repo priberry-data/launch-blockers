@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1
+
+- **The rules file and the skill now name Rolelock 0.1.2.** 0.3.0 named `rolelock@0.1.1`, which can say CLEAR when a hole exists. If you ran `npx launch-blockers rules` before, run `npx launch-blockers@0.3.1 rules` again to update the file in your project.
+- The rules file, the skill and the README also name Meterlock, which finds the AI calls a stranger could run up.
+- Uses greenlitlab 0.6.4 and crumplelab 0.5.2. The checks are unchanged: the same 19 leak patterns and 18 AI toolchain checks give the same answers as 0.3.0.
+
 ## 0.3.0
 
 - **AI toolchain checks.** `check` (and the GitHub Action, and the deploy guard) now also reads the agent setup a repository ships, with 18 checks: agent hooks that download and run code, read keys, write to startup files or talk to the network; MCP servers started from a downloaded script or without a pinned version; every shell command, or a network tool, pre-approved; bypass-permissions mode in the shared settings; every repository MCP server trusted without asking; plugin marketplaces without a pinned commit; GitHub workflows that run an AI agent on `pull_request_target` (critical when they check out the pull request's code), for anyone (`"*"`), or with `write-all`; agents run with their checks off in scripts; and invisible text in `CLAUDE.md`, `AGENTS.md`, Cursor rules and project skills. Covers Claude Code, Codex, Gemini CLI, Cursor and VS Code. See "AI toolchain checks" in the README and `launch-blockers list`.
