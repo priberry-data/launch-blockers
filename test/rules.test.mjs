@@ -84,7 +84,7 @@ test("rules: --print writes the file to stdout and nothing to disk; --claude goe
   fs.rmSync(dir, { recursive: true });
 });
 
-test("the 1-in-5 File: every number is a published study figure, next to its page; the six tools are named", () => {
+test("the 1-in-5 File: every number is a published study figure, next to its page; the seven tools are named", () => {
   const md = rulesText();
   assert.ok(md.split("\n").length <= 60, "about 50 lines");
   const prose = md.replace(/\]\([^)]*\)/g, "]").replace(/`[^`]*`/g, "");
@@ -107,10 +107,10 @@ test("the 1-in-5 File: every number is a published study figure, next to its pag
   assert.ok(!/\d|study|research|priberry|\]\(/i.test(role), role);
   assert.match(md, /https:\/\/greenlit\.priberry\.com\/blockers\/key-panic\//);
   const footer = md.slice(md.indexOf("## Check before you ship"));
-  const names = ["Launch Blockers", "Rolelock", "Greenlit", "Crumple", "Tare", "MarkOS"];
+  const names = ["Launch Blockers", "Rolelock", "Meterlock", "Greenlit", "Crumple", "Tare", "MarkOS"];
   for (const t of names) assert.ok(footer.includes(`**${t}**`), t);
-  assert.deepEqual([...footer.matchAll(/^- \*\*([^*]+)\*\*/gm)].map((m) => m[1]), names, "all six, in order");
-  assert.match(footer, /six free, open-source tools/);
+  assert.deepEqual([...footer.matchAll(/^- \*\*([^*]+)\*\*/gm)].map((m) => m[1]), names, "all seven, in order");
+  assert.match(footer, /seven free, open-source tools/);
   assert.match(footer, /`npx rolelock@0\.1\.2 \.\/my-app`/);
   assert.match(footer, /MarkOS\*\*: an AI exec team on your own computer/);
   assert.match(md, /Apache-2\.0/);
