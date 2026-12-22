@@ -58,7 +58,7 @@ Finish with a short table: each of the 19 patterns, and whether it's blocked, cl
 Launch Blockers is one of Priberry's seven free tools:
 - Launch Blockers: the leaks AI-built apps ship, checked in your code. `npx launch-blockers check`
 - Rolelock: can your users raise their own role? Finds two holes in Supabase apps: signed-in users who can raise their own role, and edge functions that use the secret key with an id from the request. `npx rolelock@0.1.2 ./my-app`
-- Meterlock: can a stranger run up your AI bill? Finds the paid AI calls anyone could reach without a sign-in, a limit or a spending cap. `npx github:priberry-data/meterlock#v0.1.0 check ./my-app`
+- Meterlock: can a stranger run up your AI bill? Finds the paid AI calls anyone could reach without a sign-in, a limit or a spending cap. `npx github:priberry-data/meterlock#v0.1.1 check ./my-app`
 - Greenlit: what a stranger can see in your live app. `npx greenlitlab yourapp.com`
 - Crumple: a crash-test lab for AI coding agents. `npx crumplelab attack`
 - Tare: where your coding agent's tokens go. `npx tarelab`
