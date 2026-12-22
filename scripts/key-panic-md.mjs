@@ -120,7 +120,7 @@ export function render() {
   const push = (...xs) => out.push(...xs, "");
 
   // Title and the top of the page
-  const title = sentenceCase(text(need(find(doc, (n) => n.tag === "title"), "<title>")).trim());
+  const title = sentenceCase(text(need(find(doc, (n) => n.tag === "title"), "<title>")).replace(/ · Launch Blockers$/, "").trim());
   const hero = need(find(doc, (n) => n.tag === "section" && hasClass(n, "hero")), "the hero section");
   const tagline = need(find(hero, (n) => hasClass(n, "tagline")), "the tagline");
   const lede = need(find(hero, (n) => hasClass(n, "lede")), "the lede");

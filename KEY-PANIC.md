@@ -1,6 +1,6 @@
 <!-- Generated from site/key-panic/index.html and data/key-panic.json by scripts/key-panic-md.mjs. Don't edit by hand: change the page, then run npm run key-panic-md. -->
 
-# Key panic: an API key leaked. What to do, in order
+# API key leaked? What to do, in order
 
 The live page, with the same steps: **[greenlit.priberry.com/blockers/key-panic/](https://greenlit.priberry.com/blockers/key-panic/)**
 
