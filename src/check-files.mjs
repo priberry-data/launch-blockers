@@ -195,7 +195,7 @@ export function render(r, { color = false } = {}) {
     lines.push("", `Checked one yourself and it's fine (say, RLS turned on in the dashboard)? Add a line to ${IGNORE_FILE}: its id from the list below, then why. Only a person should do this, never an agent.`, ...r.blocking.map((f) => `   ${ignoreId(f.id)}`), "");
   } else if (r.status === "CLEAR") lines.push(`Nothing in the ${r.files} files read matches a known leak pattern.`, "");
   if (r.ignored?.length) lines.push(`Ignored by you in ${IGNORE_FILE}:`, ...r.ignored.map((f) => `  - ${f.title} (${f.id}): ${f.reason}`), "");
-  if (r.other.length) lines.push(`Also worth a look (doesn't block): ${r.other.map((f) => f.title).join("; ")}`, "");
+  if (r.other.length) lines.push(`Also worth a look (doesn't block): ${r.other.map((f) => (String(f.id).startsWith("ai-bill:") ? `${f.title} (${f.where})` : f.title)).join("; ")}`, "");
   if (r.notChecked.length) {
     lines.push("Not checked (CLEAR never covers these):");
     r.notChecked.forEach((n) => lines.push(`  - ${n.what}: ${n.how}`));

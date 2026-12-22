@@ -80,8 +80,8 @@ A route that calls OpenAI, Anthropic, Gemini or another paid AI for whoever asks
 
 | Answer | When |
 |---|---|
-| Blocks | Anyone can reach the call: no sign-in check, no request limit and no spending cap |
-| Worth a look, doesn't block | There's a request limit but no spending cap, or any signed-in user can send anything with no limit |
+| Blocks | Anyone can reach the call: no sign-in check, no request limit and no spending cap. In Supabase edge functions, Next.js, Vercel functions and Express, where we checked these findings by hand: in 163 of the 172 study apps it blocks, the call was open |
+| Worth a look, doesn't block | The same open call in any other server code (TanStack Start, Remix, SvelteKit, Nuxt, Cloudflare, Netlify, Hono), where we haven't measured it yet. Or there's a request limit but no spending cap, or any signed-in user can send anything with no limit |
 | Not checked | A sign-in or limit may be there, in code this can't follow |
 
 A hard monthly limit set in the provider's dashboard isn't in your files, so the check can't see it. If the route is public on purpose and you've set one, add its id (`ai-bill:open-ai-call:<file>`) to `.launch-blockers-ignore` with that reason. The analysis is [Meterlock](https://github.com/priberry-data/meterlock)'s, which also covers email and SMS, token caps and bot checks, and comes with a limiter to put in front of the call.

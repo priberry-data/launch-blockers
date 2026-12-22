@@ -2,8 +2,9 @@
 
 ## 0.4.0
 
-- **The AI bill check.** `check` (and the GitHub Action, and the deploy guard) now finds paid AI calls that anyone on the internet can make you pay for. It blocks when a route calls OpenAI, Anthropic, Gemini, OpenRouter or another paid AI with no sign-in check, no request limit and no spending cap. 0.3.1 answered CLEAR for these.
+- **The AI bill check.** `check` (and the GitHub Action, and the deploy guard) now finds paid AI calls that anyone on the internet can make you pay for. It blocks when a route calls OpenAI, Anthropic, Gemini, OpenRouter or another paid AI with no sign-in check, no request limit and no spending cap, in Supabase edge functions, Next.js, Vercel functions and Express. 0.3.1 answered CLEAR for these.
 - **An Action on `@v0` can now fail on them.** If a route is public on purpose and has a hard limit at the provider, add its id (`ai-bill:open-ai-call:<file>`) and the reason to `.launch-blockers-ignore`.
+- The same open call in TanStack Start, Remix, SvelteKit, Nuxt, Cloudflare, Netlify or another Node server is shown with its file and line, and doesn't block: the study behind this check had too few of them to measure how often it's right there.
 - Smaller gaps never block: a request limit with no spending cap, or a signed-in user free to send anything, are listed under "also worth a look". When a sign-in or limit may be in code the check can't follow, "Not checked" says so. Email and SMS calls aren't reported.
 - The analysis is Meterlock 0.1.1's, copied unedited into `src/ai-bill/` (Meterlock isn't on npm; `SOURCE.json` has the tag and a hash of each file). It's listed apart from the 19 leak patterns and isn't counted in them.
 - The 19 leak patterns and 18 AI toolchain checks are unchanged.

@@ -116,8 +116,22 @@ test("ai bill: a public form that sends an email isn't an AI bill", () => {
 });
 
 test("ai bill: a provider this file doesn't know is still reported, not dropped as if it were email", () => {
-  const f = { rule: "public-no-limit", sure: true, prompt: "p", endpoint: { file: "a.ts", line: 1, provider: "brand-new", providerLabel: "Brand New" } };
+  const f = { rule: "public-no-limit", sure: true, prompt: "p", endpoint: { file: "a.ts", line: 1, kind: "Express route", provider: "brand-new", providerLabel: "Brand New" } };
   assert.equal(aiBill(new Map([["a.ts", "x"]]), { analyze: () => ({ findings: [f] }) }).findings.length, 1);
+});
+
+test("ai bill: on a framework whose results haven't been measured, an open call is shown with its place but doesn't block", () => {
+  const r = same(project({ "src/lib/chat.functions.ts": `import { createServerFn } from "@tanstack/react-start";
+import OpenAI from "openai";
+export const chat = createServerFn({ method: "POST" }).handler(async ({ data }) => {
+  const client = new OpenAI();
+  return client.chat.completions.create({ model: "gpt-5-mini", max_tokens: 300, messages: data.messages });
+});
+` }));
+  assert.equal(r.status, "CLEAR");
+  assert.deepStrictEqual(ids(r.blocking), []);
+  assert.deepStrictEqual(ids(r.other), ["ai-bill:open-ai-call:src/lib/chat.functions.ts"]);
+  assert.match(render(r), /Anyone on the internet can .*OpenAI.*\(src\/lib\/chat\.functions\.ts:\d+\)/);
 });
 
 test("ai bill: several open calls in one file are one blocker, whose id survives edits above it", () => {

@@ -1,8 +1,9 @@
 // The AI bill check: paid AI calls (OpenAI, Anthropic, Gemini, OpenRouter...) that anyone on the internet can make
 // this app pay for. The analysis is Meterlock's, copied unedited into ai-bill/ (see SOURCE.json there); this file
 // picks what it reads, and decides what blocks a launch:
-//   blocks      a call anyone can reach with no sign-in, no request limit and no spending cap, all proven
-//   doesn't     a proven smaller gap: a limit but no spending cap, or a signed-in user free to send anything
+//   blocks      a call anyone can reach with no sign-in, no request limit and no spending cap, all proven, on a kind
+//               of route where these findings were checked by hand (MEASURED)
+//   doesn't     the same on any other kind of route, or a smaller gap: a limit but no spending cap, or a signed-in user free to send anything
 //   said aloud  a call whose checks are in code that can't be followed. "Not sure" is never a finding here.
 // Paid keys in browser code are left to Greenlit's scan, which already blocks them.
 // It never throws: if it can't run, the rest of the check still answers and "Not checked" says so.
@@ -25,6 +26,11 @@ const wanted = (name) => {
 };
 const sizeOf = (v) => (typeof v === "string" ? Buffer.byteLength(v) : v.byteLength);
 const failed = (why) => ({ findings: [], notes: [{ pattern: "ai-bill", what: `Whether a stranger can run up your AI bill (${why})`, how: `Check it on its own: ${MORE}` }] });
+
+// The kinds of route whose open calls may block. Priberry's December 2026 study had these findings checked by hand: of
+// 172 apps this check blocks, 163 were right (95%) and 5 wrong (the rest: low stakes, or unclear). The study had none, or one, from the other kinds (TanStack Start,
+// Remix, SvelteKit, Nuxt, Cloudflare, Netlify, plain Node servers), so those are shown and don't block.
+const MEASURED = new Set(["Supabase edge function", "Next.js route handler", "Next.js API route", "Server action", "Vercel function", "Express route"]);
 
 const RULES = {
   "open-proxy-no-limit": { id: "open-ai-call", severity: "critical", title: (p) => `Anyone on the internet can use your ${p} account for anything, and you pay` },
@@ -83,7 +89,7 @@ export function aiBill(files, { read = (k, v) => v, analyze: run = analyze } = {
         continue;
       }
       // Findings come worst first, so the first one in a file speaks for the rest.
-      byId.set(id, { lines: [line], finding: { id, severity: rule.severity, where: `${file}:${line}`, title: rule.title(provider), why: WHY[rule.id], fix: FIX[rule.id], first: null, prompt: f.prompt } });
+      byId.set(id, { lines: [line], finding: { id, severity: rule.id !== "open-ai-call" || MEASURED.has(f.endpoint.kind) ? rule.severity : "medium", where: `${file}:${line}`, title: rule.title(provider), why: WHY[rule.id], fix: FIX[rule.id], first: null, prompt: f.prompt } });
     }
     const findings = [...byId.values()].map(({ lines, finding }) => (lines.length > 1 ? { ...finding, why: `${finding.why} The same goes for line${lines.length > 2 ? "s" : ""} ${lines.slice(1, 6).join(", ")}${lines.length > 6 ? ` and ${lines.length - 6} more` : ""}.` } : finding));
     const notes = unsure ? [{ pattern: "ai-bill", what: `${unsure} paid AI call${unsure > 1 ? "s" : ""} whose sign-in or limits are in code this can't follow`, how: `See each one: ${MORE}` }] : [];
