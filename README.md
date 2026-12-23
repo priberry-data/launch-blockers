@@ -218,12 +218,15 @@ Open an issue with a public link: an incident write-up, a study, or the platform
 
 ## Made by Priberry
 
-The scanning is [Greenlit](https://github.com/priberry-data/greenlitlab)'s project scan. Priberry makes seven free, open-source tools:
+The scanning is [Greenlit](https://github.com/priberry-data/greenlitlab)'s project scan. Priberry makes ten free, open-source tools:
 
 - **Launch Blockers**: the leaks AI-built apps ship, checked in your code. `npx launch-blockers check`
 - **[Rolelock](https://github.com/priberry-data/rolelock)**: can your users raise their own role? Finds two holes in Supabase apps: signed-in users who can raise their own role, and edge functions that use the secret key with an id from the request. `npx rolelock@0.1.2 ./my-app`
 - **[Meterlock](https://github.com/priberry-data/meterlock)**: can a stranger run up your AI bill? Finds the paid AI calls anyone could reach without a sign-in, a limit or a spending cap. `npx github:priberry-data/meterlock#v0.1.1 check ./my-app`
+- **[Data Map](https://github.com/priberry-data/datamap)**: what personal data does your app hold, and who can read it? Reads a Supabase or Firebase project on your computer and draws a map, with a fix for every open place. `npx @priberry/datamap ./my-app`
+- **[Package Guard](https://github.com/priberry-data/pkgguard)**: is that package real, and is it malware? Checks npm and PyPI packages before they are installed, by you or by your coding agent. `npx @priberry/pkgguard check`
 - **[Greenlit](https://github.com/priberry-data/greenlitlab)**: what a stranger can see in your live app. `npx greenlitlab yourapp.com`
+- **[Snapshot](https://github.com/priberry-data/snapshot)**: if your database vanished, could you get it back? Encrypted backups of a Supabase or Postgres database in storage you own, restored once to test them. `npx @priberry/snapshot doctor`
 - **[Crumple](https://github.com/priberry-data/crumplelab)**: a crash-test lab for AI coding agents. `npx crumplelab attack`
 - **[Tare](https://github.com/priberry-data/tarelab)**: where your coding agent's tokens go. `npx tarelab`
 - **[MarkOS](https://markos.priberry.com)**: an AI exec team on your own computer. `git clone https://github.com/priberry-data/markos && cd markos && ./install.sh`
