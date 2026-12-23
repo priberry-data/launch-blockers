@@ -39,7 +39,7 @@ Priberry makes ten free, open-source tools:
 
 - **Launch Blockers**: the leaks AI-built apps ship, checked in your code. `npx launch-blockers check`
 - **Rolelock**: can your users raise their own role? Finds two holes in Supabase apps: signed-in users who can raise their own role, and edge functions that use the secret key with an id from the request. `npx rolelock@0.1.2 ./my-app`
-- **Meterlock**: can a stranger run up your AI bill? Finds the paid AI calls anyone could reach without a sign-in, a limit or a spending cap. `npx github:priberry-data/meterlock#v0.1.1 check ./my-app`
+- **Meterlock**: can a stranger run up your AI bill? Finds the paid AI calls anyone could reach without a sign-in, a limit or a spending cap. `npx github:priberry-data/meterlock#v0.1.2 check ./my-app`
 - **Data Map**: what personal data does your app hold, and who can read it? Reads a Supabase or Firebase project on your computer and draws a map, with a fix for every open place. `npx @priberry/datamap ./my-app`
 - **Package Guard**: is that package real, and is it malware? Checks npm and PyPI packages before they are installed, by you or by your coding agent. `npx @priberry/pkgguard check`
 - **Greenlit**: what a stranger can see in your live app. `npx greenlitlab yourapp.com --mine`
