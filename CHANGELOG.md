@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0 (not released yet)
+
+- **An open AI call in a TanStack Start server route now blocks.** We read 40 of these findings in fresh apps, with the bar set beforehand: 37 were right. The GitHub Action on `@v0` can now fail on one. If a route is public on purpose and has a hard limit at the provider, ignore it with a reason, as before.
+- **Server functions in TanStack Start still don't block.** 31 of the 40 we read were right, which isn't often enough.
+- **Fewer certain findings that turn out wrong** (Meterlock 0.1.2): a sign-in check or limit in a helper, a server function nothing uses, and `examples/` or `docs/` folders are now "not sure". A key the caller sends is recognised in more places.
+
 ## 0.4.0
 
 - **The AI bill check.** `check` (and the GitHub Action, and the deploy guard) now finds paid AI calls that anyone on the internet can make you pay for. It blocks when a route calls OpenAI, Anthropic, Gemini, OpenRouter or another paid AI with no sign-in check, no request limit and no spending cap, in Supabase edge functions, Next.js, Vercel functions and Express. 0.3.1 answered CLEAR for these.

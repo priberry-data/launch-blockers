@@ -120,13 +120,28 @@ test("ai bill: a provider this file doesn't know is still reported, not dropped 
   assert.equal(aiBill(new Map([["a.ts", "x"]]), { analyze: () => ({ findings: [f] }) }).findings.length, 1);
 });
 
-test("ai bill: on a framework whose results haven't been measured, an open call is shown with its place but doesn't block", () => {
+test("ai bill: an open TanStack Start server route blocks, as measured", () => {
+  const r = same(project({ "src/routes/api/chat.ts": `import { createFileRoute } from "@tanstack/react-router";
+import OpenAI from "openai";
+export const Route = createFileRoute("/api/chat")({ server: { handlers: { POST: async ({ request }) => {
+  const { messages } = await request.json();
+  const client = new OpenAI();
+  return Response.json(await client.chat.completions.create({ model: "gpt-5-mini", max_tokens: 300, messages }));
+} } } });
+` }));
+  assert.equal(r.status, "BLOCKED");
+  assert.deepStrictEqual(ids(r.blocking), ["ai-bill:open-ai-call:src/routes/api/chat.ts"]);
+});
+
+test("ai bill: a kind of code that isn't right often enough, or hasn't been measured, is shown with its place but doesn't block", () => {
   const r = same(project({ "src/lib/chat.functions.ts": `import { createServerFn } from "@tanstack/react-start";
 import OpenAI from "openai";
 export const chat = createServerFn({ method: "POST" }).handler(async ({ data }) => {
   const client = new OpenAI();
   return client.chat.completions.create({ model: "gpt-5-mini", max_tokens: 300, messages: data.messages });
 });
+`, "src/routes/index.tsx": `import { chat } from "../lib/chat.functions";
+export const send = (messages) => chat({ data: { messages } });
 ` }));
   assert.equal(r.status, "CLEAR");
   assert.deepStrictEqual(ids(r.blocking), []);

@@ -80,8 +80,8 @@ A route that calls OpenAI, Anthropic, Gemini or another paid AI for whoever asks
 
 | Answer | When |
 |---|---|
-| Blocks | Anyone can reach the call: no sign-in check, no request limit and no spending cap. In Supabase edge functions, Next.js, Vercel functions and Express, where we checked these findings by hand: in 163 of the 172 study apps it blocks, the call was open |
-| Worth a look, doesn't block | The same open call in any other server code (TanStack Start, Remix, SvelteKit, Nuxt, Cloudflare, Netlify, Hono), where we haven't measured it yet. Or there's a request limit but no spending cap, or any signed-in user can send anything with no limit |
+| Blocks | Anyone can reach the call: no sign-in check, no request limit and no spending cap. In Supabase edge functions, Next.js, Vercel functions and Express, where we checked these findings by hand: in 163 of the 172 study apps it blocks, the call was open. In TanStack Start server routes too: 37 of the 40 we read were open |
+| Worth a look, doesn't block | The same open call in TanStack Start server functions, where 31 of the 40 we read were open: not often enough to block on. And in any other server code (Remix, SvelteKit, Nuxt, Cloudflare, Netlify, Hono), where we haven't measured it yet. Or there's a request limit but no spending cap, or any signed-in user can send anything with no limit |
 | Not checked | A sign-in or limit may be there, in code this can't follow |
 
 A hard monthly limit set in the provider's dashboard isn't in your files, so the check can't see it. If the route is public on purpose and you've set one, add its id (`ai-bill:open-ai-call:<file>`) to `.launch-blockers-ignore` with that reason. The analysis is [Meterlock](https://github.com/priberry-data/meterlock)'s, which also covers email and SMS, token caps and bot checks, and comes with a limiter to put in front of the call.
@@ -222,7 +222,7 @@ The scanning is [Greenlit](https://github.com/priberry-data/greenlitlab)'s proje
 
 - **Launch Blockers**: the leaks AI-built apps ship, checked in your code. `npx launch-blockers check`
 - **[Rolelock](https://github.com/priberry-data/rolelock)**: can your users raise their own role? Finds two holes in Supabase apps: signed-in users who can raise their own role, and edge functions that use the secret key with an id from the request. `npx rolelock@0.1.2 ./my-app`
-- **[Meterlock](https://github.com/priberry-data/meterlock)**: can a stranger run up your AI bill? Finds the paid AI calls anyone could reach without a sign-in, a limit or a spending cap. `npx github:priberry-data/meterlock#v0.1.1 check ./my-app`
+- **[Meterlock](https://github.com/priberry-data/meterlock)**: can a stranger run up your AI bill? Finds the paid AI calls anyone could reach without a sign-in, a limit or a spending cap. `npx github:priberry-data/meterlock#v0.1.2 check ./my-app`
 - **[Data Map](https://github.com/priberry-data/datamap)**: what personal data does your app hold, and who can read it? Reads a Supabase or Firebase project on your computer and draws a map, with a fix for every open place. `npx @priberry/datamap ./my-app`
 - **[Package Guard](https://github.com/priberry-data/pkgguard)**: is that package real, and is it malware? Checks npm and PyPI packages before they are installed, by you or by your coding agent. `npx @priberry/pkgguard check`
 - **[Greenlit](https://github.com/priberry-data/greenlitlab)**: what a stranger can see in your live app. `npx greenlitlab yourapp.com`

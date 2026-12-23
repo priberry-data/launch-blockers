@@ -11,7 +11,7 @@ import { analyze } from "./ai-bill/analyze.mjs";
 import { IS_AI } from "./ai-bill/calls.mjs";
 
 export const AI_BILL_LIMITS = Object.freeze({ maxFiles: 4000, maxFileBytes: 1e6, maxBytes: 24 * 1024 * 1024 });
-const MORE = "npx github:priberry-data/meterlock#v0.1.1 check .";
+const MORE = "npx github:priberry-data/meterlock#v0.1.2 check .";
 const CODE = /\.(m?[jt]sx?|cjs|cts|vue|svelte|astro)$|(^|\/)supabase\/config\.toml$/;
 // The folders Greenlit's folder reader and Meterlock's both leave out: packages, build output, tests, other checkouts.
 const SKIP = new Set(["node_modules", ".claude", "worktrees", "__tests__", "__mocks__", "__fixtures__", "fixtures", "e2e", "cypress", ".git", "dist", "build", "out", ".next", ".nuxt", ".svelte-kit", ".output", ".vercel", ".netlify", ".wrangler", "coverage", ".turbo", ".cache", "vendor", ".venv", "venv", ".expo", "ios", "android", "Pods"]);
@@ -28,9 +28,11 @@ const sizeOf = (v) => (typeof v === "string" ? Buffer.byteLength(v) : v.byteLeng
 const failed = (why) => ({ findings: [], notes: [{ pattern: "ai-bill", what: `Whether a stranger can run up your AI bill (${why})`, how: `Check it on its own: ${MORE}` }] });
 
 // The kinds of route whose open calls may block. Priberry's December 2026 study had these findings checked by hand: of
-// 172 apps this check blocks, 163 were right (95%) and 5 wrong (the rest: low stakes, or unclear). The study had none, or one, from the other kinds (TanStack Start,
-// Remix, SvelteKit, Nuxt, Cloudflare, Netlify, plain Node servers), so those are shown and don't block.
-const MEASURED = new Set(["Supabase edge function", "Next.js route handler", "Next.js API route", "Server action", "Vercel function", "Express route"]);
+// 172 apps this check blocks, 163 were right (95%) and 5 wrong (the rest: low stakes, or unclear). TanStack Start
+// was read separately (23 Dec 2026, 40 fresh apps per kind, the bar set beforehand: 80% right, lower bound 65%). Its server routes
+// were right in 37 of 40 and block. Its server functions were right in 31 of 40, under the bar, so they are shown and don't block.
+// Nor do the kinds with too few apps to measure: Remix, SvelteKit, Nuxt, Cloudflare, Netlify, plain Node servers.
+const MEASURED = new Set(["Supabase edge function", "Next.js route handler", "Next.js API route", "Server action", "Vercel function", "Express route", "TanStack server route"]);
 
 const RULES = {
   "open-proxy-no-limit": { id: "open-ai-call", severity: "critical", title: (p) => `Anyone on the internet can use your ${p} account for anything, and you pay` },
