@@ -7,6 +7,7 @@
 - **Fewer certain findings that turn out wrong** (Meterlock 0.1.2): a sign-in check or limit in a helper, a server function nothing uses, and `examples/` or `docs/` folders are now "not sure". A key the caller sends is recognised in more places.
 - **Finds database functions their own migration failed to lock** (greenlitlab 0.6.5). On Supabase the public can call a new function in two ways, and `revoke … from public` closes only one. When a function meant for the server is still open this way, it blocks; when it was meant for signed-in users, it's listed. An Action on `@v0` can now fail on one.
 - **No longer says "anyone can call it" about functions that are closed.** On 216 public AI-built apps, checked against a real Postgres, that was wrong 156 times in 8 apps; now it's never wrong there.
+- **"Not checked" names one more thing for Supabase apps:** whether a signed-in user can give themselves an admin role, a paid plan or credits, with the command that checks it: `npx rolelock`.
 - **Used as a library, the AI bill check now keeps to the limits you give `checkFiles`** (`maxBytes`, `deadlineMs`). Past them it says "Not checked". The command line and the Action have no such limits and are unchanged.
 
 ## 0.4.0

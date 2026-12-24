@@ -110,3 +110,9 @@ test("toolchain: the installed deploy guard carries the rules and holds a deploy
   assert.equal(out.hookSpecificOutput?.permissionDecision, "deny", r.stdout);
   assert.match(out.hookSpecificOutput.permissionDecisionReason, /agent hook downloads code/);
 });
+
+test("not checked: raising your own role is named for a Supabase project, with Rolelock's command, and only there", () => {
+  const has = (files) => checkFiles(new Map(Object.entries(files))).notChecked.find((n) => n.pattern === "raise-own-role");
+  assert.match(has({ "supabase/migrations/20260101000000_a.sql": "select 1;" })?.how ?? "", /npx rolelock/);
+  assert.equal(has({ "src/a.js": "export const a = 1;" }), undefined);
+});

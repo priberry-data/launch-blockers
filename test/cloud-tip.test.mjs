@@ -61,7 +61,7 @@ test("cloud line: PRIBERRY_NO_TIPS=1 leaves it out and changes nothing else", ()
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-test("cloud line: never in --json, whose bytes match launch-blockers 0.2.8 plus one 0.3.0 entry, and the exit code is the same", () => {
+test("cloud line: never in --json, whose bytes match launch-blockers 0.2.8 plus the 0.3.0 and 0.5.0 entries, and the exit code is the same", () => {
   const dir = sample("leaky");
   const human = run(dir);
   assert.ok(human.stdout.includes(TIP), "control: on by default");
@@ -73,7 +73,8 @@ test("cloud line: never in --json, whose bytes match launch-blockers 0.2.8 plus 
     const now = JSON.parse(json.stdout);
     assert.equal(json.stdout.replace(/\r\n/g, "\n"), JSON.stringify(now, null, 2) + "\n");
     assert.equal(now.notChecked.filter((n) => n.pattern === "agent-setup-home").length, 1);
-    now.notChecked = now.notChecked.filter((n) => n.pattern !== "agent-setup-home");
+    // 0.5.0 names Rolelock's question, only where there is a supabase folder.
+    now.notChecked = now.notChecked.filter((n) => n.pattern !== "agent-setup-home" && n.pattern !== "raise-own-role");
     assert.equal(JSON.stringify(now, null, 2) + "\n", before, "--json is byte for byte what 0.2.8 printed, apart from the 0.3.0 entry");
     assert.equal(json.status, human.status);
   }

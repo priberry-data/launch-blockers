@@ -126,6 +126,9 @@ export function checkFiles(input, opts = {}) {
     notChecked.push({ pattern: "live-db-differs", what: "Your live database", how: "Rules changed in the Supabase or Firebase console never show up in files. Check the live app: npx greenlitlab <your-app-url> --mine" });
   }
   notChecked.push({ pattern: "client-side-auth", what: "Who-can-see-what logic in your own code", how: "No pattern scan can judge this. The launch-blockers skill walks your agent through it." });
+  if (files.some((f) => /(^|\/)supabase(\/|$)/i.test(f))) {
+    notChecked.push({ pattern: "raise-own-role", what: "Whether a signed-in user can give themselves an admin role, a paid plan or credits", how: "That needs every rule and function read together. Check it with: npx rolelock" });
+  }
   notChecked.push({ pattern: "agent-setup-home", what: "The agent setup in your own home folder (~/.claude, ~/.cursor, ~/.codex)", how: "Only the repository's agent files are read here. Check your own with: npx crumplelab scan" });
   if (scan.gitUnavailable) notChecked.push({ pattern: "env-committed", what: "Whether a .env file is committed", how: "This folder isn't a git repository (or git isn't installed), so tracked files couldn't be listed." });
 
