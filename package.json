@@ -34,7 +34,7 @@
   },
   "dependencies": {
     "crumplelab": "0.5.2",
-    "greenlitlab": "0.6.4"
+    "greenlitlab": "0.6.5"
   },
   "license": "Apache-2.0",
   "keywords": [

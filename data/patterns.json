@@ -577,7 +577,7 @@
         "v0"
       ],
       "detection": "scan",
-      "detection_note": "Found in migrations: views without security_invoker (critical when they read auth.users), SECURITY DEFINER functions in the public schema that anon can still call (high when they run SQL built from text), and materialized views in the public schema.",
+      "detection_note": "Found in migrations: views without security_invoker (critical when they read auth.users), SECURITY DEFINER functions in the public schema that anon can still call (high when they run SQL built from text, or when a revoke meant to close one left another way in), and materialized views in the public schema.",
       "looks_like": "create view public.leaderboard as select ... (no security_invoker), or create function public.exec_sql(q text) ... security definer ... execute q.",
       "why": "Views run with their creator's rights unless told otherwise, and a SECURITY DEFINER function runs with its owner's. Both skip the rules on the tables they read. In the public schema, the app's public key can reach them. Agents often add one to make a permissions error go away.",
       "check": "launch-blockers check; Supabase's Security Advisor (Database → Advisors) flags these.",

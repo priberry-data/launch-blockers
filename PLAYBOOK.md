@@ -343,7 +343,7 @@ Every pattern below is tied to a dated public incident or study, or to the platf
 <a id="18-definer-skips-rls"></a>
 ## 18. A view or database function that skips Row Level Security
 
-**Severity:** high · **Where:** Supabase, Lovable, Bolt, v0 · **Detection:** found by `launch-blockers check` (Found in migrations: views without security_invoker (critical when they read auth.users), SECURITY DEFINER functions in the public schema that anon can still call (high when they run SQL built from text), and materialized views in the public schema.)
+**Severity:** high · **Where:** Supabase, Lovable, Bolt, v0 · **Detection:** found by `launch-blockers check` (Found in migrations: views without security_invoker (critical when they read auth.users), SECURITY DEFINER functions in the public schema that anon can still call (high when they run SQL built from text, or when a revoke meant to close one left another way in), and materialized views in the public schema.)
 
 **What it looks like:** create view public.leaderboard as select ... (no security_invoker), or create function public.exec_sql(q text) ... security definer ... execute q.
 
