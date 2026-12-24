@@ -3,7 +3,7 @@
 // Greenlit's project scan; this file decides what blocks a launch and, just as important, says out loud what no file
 // scan can see, so "CLEAR" never means more than it checked. check.mjs reads a folder on this computer into the
 // same Map for the command line and the deploy guard.
-import { scanFiles } from "./scan-files.mjs";
+import { scanFiles, HOSTED_LIMITS } from "./scan-files.mjs";
 import { checkToolchain, wantsPath } from "./toolchain.mjs";
 import { aiBill } from "./ai-bill.mjs";
 
@@ -106,6 +106,12 @@ function toolchainFindings(map) {
 // deadlineMs), plus dir, the name shown in the result.
 export function checkFiles(input, opts = {}) {
   const shown = opts.dir ?? ".";
+  // One time limit for the whole check: what the scan used is gone when the AI bill check starts.
+  const limit = (v, d) => (typeof v === "number" && v >= 0 ? v : d);
+  const now = typeof opts.now === "function" ? opts.now : Date.now;
+  const deadlineMs = limit(opts.deadlineMs, HOSTED_LIMITS.deadlineMs);
+  const started = deadlineMs === Infinity ? 0 : now();
+  const msLeft = () => (deadlineMs === Infinity ? Infinity : deadlineMs - (now() - started));
   let scan;
   try {
     scan = scanFiles(input, opts);
@@ -135,7 +141,7 @@ export function checkFiles(input, opts = {}) {
   // found in the files that were read still block.
   // A path that couldn't be used (absolute, "..", NUL, the same as another file) hides that file from the check.
   const dropped = (scan.skippedPaths ?? []).filter((p) => COULD_MATTER.test(String(p.path).replace(/\\/g, "/").replace(/\?+/g, "")));
-  const partial = dropped.length
+  let partial = dropped.length
     ? `Some files weren't read because their paths can't be used: ${dropped.slice(0, 5).map((p) => `${p.path} (${p.reason})`).join(", ")}${dropped.length > 5 ? ` and ${dropped.length - 5} more` : ""}.`
     : scan.files === 0
       ? "No code files were found here."
@@ -161,9 +167,10 @@ export function checkFiles(input, opts = {}) {
     findings.push(f);
   }
   findings.push(...toolchain);
-  const bill = aiBill(map, { read: (k, v) => entry(map, k, v) });
+  const bill = aiBill(map, { read: (k, v) => entry(map, k, v), maxBytes: limit(opts.maxBytes, HOSTED_LIMITS.maxBytes), msLeft });
   findings.push(...bill.findings);
   notChecked.push(...bill.notes);
+  if (bill.stopped) partial ||= `The check stopped early (${bill.stopped === "time" ? `${deadlineMs} ms` : `${opts.maxBytes} bytes read`}), before the AI bill check.`;
   const ignores = readIgnores(textOf(map.get(IGNORE_FILE)));
   const ignored = [];
   const live = [];

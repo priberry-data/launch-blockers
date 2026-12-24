@@ -52,8 +52,10 @@ const FIX = {
 };
 
 // files: the check's Map of path to content. read(path, value): the content of one entry, or null when it can't be
-// read. Returns { findings, notes }.
-export function aiBill(files, { read = (k, v) => v, analyze: run = analyze } = {}) {
+// read. maxBytes and msLeft: the caller's own limits (msLeft: a function giving the time it has left); past either, the
+// answer is "not checked", never a part of one. Returns { findings, notes }, with stopped
+// ("time" or "bytes") when the caller's limit was reached.
+export function aiBill(files, { read = (k, v) => v, analyze: run = analyze, maxBytes = Infinity, msLeft = () => Infinity } = {}) {
   try {
     const code = new Map();
     const unread = [];
@@ -61,15 +63,18 @@ export function aiBill(files, { read = (k, v) => v, analyze: run = analyze } = {
     for (const [k, v] of files) {
       const name = String(k).replace(/\\/g, "/").replace(/^(\.\/)+/, "");
       if (!wanted(name)) continue;
+      if (msLeft() <= 0) return { ...failed("the check ran out of time"), stopped: "time" };
       const content = read(k, v);
       if (content == null || typeof content === "symbol" || sizeOf(content) > AI_BILL_LIMITS.maxFileBytes) {
         unread.push(name);
         continue;
       }
       bytes += sizeOf(content);
+      if (bytes > maxBytes) return { ...failed("the check reached its size limit"), stopped: "bytes" };
       if (code.size >= AI_BILL_LIMITS.maxFiles || bytes > AI_BILL_LIMITS.maxBytes) return failed("this project is too big for the quick check");
       code.set(name, typeof content === "string" ? content : new TextDecoder().decode(content));
     }
+    if (msLeft() <= 0) return { ...failed("the check ran out of time"), stopped: "time" };
     const result = run(code, { skipped: unread.map((path) => ({ path, why: "not read" })) });
     const gateUnread = unread.some((n) => GATE.test(n));
     const byId = new Map();

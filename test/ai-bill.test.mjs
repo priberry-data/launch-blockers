@@ -175,6 +175,31 @@ test("ai bill: past its limits, or if it fails, the rest of the check still answ
   assert.match(broken.notes[0].what, /AI bill/);
 });
 
+test("ai bill: the caller's byte and time limits hold for this check too, and it never answers from a part", () => {
+  const files = new Map(Object.entries(OPEN));
+  const note = (r) => r.notChecked.find((n) => n.pattern === "ai-bill");
+  const all = checkFiles(files, { deadlineMs: Infinity, maxBytes: Infinity });
+  assert.ok([...all.blocking].some((f) => f.id.startsWith("ai-bill:")));
+  const bytes = checkFiles(files, { maxBytes: 20 });
+  assert.ok(![...bytes.blocking, ...bytes.other].some((f) => f.id.startsWith("ai-bill:")));
+  assert.match(note(bytes).what, /size limit/);
+  assert.equal(bytes.status, "NOT CHECKED");
+  // A clock that jumps a second each time it is read: the scan uses up the five seconds.
+  let t = 0;
+  const time = checkFiles(files, { deadlineMs: 5000, now: () => (t += 1000) });
+  assert.match(note(time).what, /ran out of time/);
+  assert.equal(time.status, "NOT CHECKED");
+  assert.match(time.reason, /stopped early \(5000 ms/);
+  // The time runs out just before the analysis: it isn't started.
+  let looks = 0, ran = false;
+  const analyze = () => { ran = true; return { findings: [] }; };
+  aiBill(files, { msLeft: () => ++looks, analyze });
+  const last = looks;
+  ran = false; looks = 0;
+  assert.equal(aiBill(files, { msLeft: () => (++looks < last ? 1 : 0), analyze }).stopped, "time");
+  assert.equal(ran, false);
+});
+
 test("ai bill: the CLI exits 1, and the deploy guard refuses and talks about the bill, not a data leak", () => {
   const dir = project(OPEN);
   const cli = spawnSync("node", [BIN, "check", dir, "--json"], { encoding: "utf8" });
