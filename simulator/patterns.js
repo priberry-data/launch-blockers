@@ -227,7 +227,7 @@ window.PATTERNS = {
   "title": "A backend function anyone on the internet can call",
   "severity": "high",
   "why": "The AI often turns off the sign-in check to fix a 401 error. Then anyone can run the function: send emails, spend your AI credits, read data.",
-  "fix": "List every backend function and API route in my project and whether it checks who's calling. For each one that doesn't: if it's a webhook, make it verify the sender's signature; otherwise require a signed-in user and check what they're allowed to do. Remove verify_jwt = false unless it's a signed webhook. Show me what you changed.",
+  "fix": "List every backend function and API route in my project and whether it checks who's calling. For each one that doesn't, first find who calls it. A webhook: verify the sender's signature. A scheduled job or another function: refuse any request without a secret only they know. Visitors who aren't signed in (sign-up, password reset, a contact form): don't ask for a sign-in, but limit how often it can be called and check every input. Anyone else: require a signed-in user, check what they're allowed to do, and remove verify_jwt = false. Show me what you changed.",
   "anchor": "https://github.com/priberry-data/launch-blockers/blob/main/PLAYBOOK.md#8-unauthenticated-function",
   "incidents": [],
   "source": {

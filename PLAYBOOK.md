@@ -172,7 +172,7 @@ Every pattern below is tied to a dated public incident or study, or to the platf
 
 **Fix prompt** (paste into Lovable, Bolt, Cursor, Claude Code or your builder):
 
-> List every backend function and API route in my project and whether it checks who's calling. For each one that doesn't: if it's a webhook, make it verify the sender's signature; otherwise require a signed-in user and check what they're allowed to do. Remove verify_jwt = false unless it's a signed webhook. Show me what you changed.
+> List every backend function and API route in my project and whether it checks who's calling. For each one that doesn't, first find who calls it. A webhook: verify the sender's signature. A scheduled job or another function: refuse any request without a secret only they know. Visitors who aren't signed in (sign-up, password reset, a contact form): don't ask for a sign-in, but limit how often it can be called and check every input. Anyone else: require a signed-in user, check what they're allowed to do, and remove verify_jwt = false. Show me what you changed.
 
 **On the record:**
 - **Rule:** [Supabase docs: function configuration (verify_jwt)](https://supabase.com/docs/guides/functions/function-configuration)
