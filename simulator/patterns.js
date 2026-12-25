@@ -112,7 +112,7 @@ window.PATTERNS = {
   "title": "File storage anyone can read (ID photos, documents, uploads)",
   "severity": "critical",
   "why": "Uploads are where the most sensitive things end up: selfies, IDs, contracts. A public bucket hands them to anyone who finds the address.",
-  "fix": "List every storage bucket in my project and whether it's public. For any bucket holding user uploads, make it private, serve files through signed URLs that expire, and add storage policies so a user reaches only their own files. Tell me which buckets you'd keep public (logos, product images) and why. Show me the changes.",
+  "fix": "List every storage bucket in my project and whether it's public. For any bucket holding user uploads, make it private, serve files through signed URLs that expire, and add storage policies so a user reaches only their own files. First look at the paths my app uploads to: a rule for each user's own folder hides every file stored under any other path, old ones included. If the paths are different, write the rule to fit them, or plan how to move the files. Tell me which buckets you'd keep public (logos, product images) and why. Show me the changes.",
   "anchor": "https://github.com/priberry-data/launch-blockers/blob/main/PLAYBOOK.md#4-public-storage",
   "incidents": [
    {
@@ -433,7 +433,7 @@ window.PATTERNS = {
   "title": "A database rule trusts what users can change about themselves",
   "severity": "high",
   "why": "Supabase's user_metadata is written by the user (supabase.auth.updateUser). A rule that checks it for a role can be passed by anyone who sets that role on their own account.",
-  "fix": "Find every Row Level Security policy in my database that reads user_metadata or raw_user_meta_data. Rewrite each one, as a new migration, to use app_metadata (which only the server can set) or a roles table that users can't write. Show me the SQL and how roles get assigned.",
+  "fix": "Find every Row Level Security policy in my database that reads user_metadata or raw_user_meta_data. Rewrite each one, as a new migration, to use app_metadata (which only the server can set) or a roles table that users can't write. Before the switch, list who has each role today and let me say who should: anyone could have given it to themselves, and nobody passes the new check until their role is set in the new place. Show me the SQL and how roles get assigned.",
   "anchor": "https://github.com/priberry-data/launch-blockers/blob/main/PLAYBOOK.md#17-rls-user-metadata",
   "incidents": [],
   "source": {

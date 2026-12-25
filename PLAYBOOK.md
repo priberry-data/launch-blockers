@@ -96,7 +96,7 @@ Every pattern below is tied to a dated public incident or study, or to the platf
 
 **Fix prompt** (paste into Lovable, Bolt, Cursor, Claude Code or your builder):
 
-> List every storage bucket in my project and whether it's public. For any bucket holding user uploads, make it private, serve files through signed URLs that expire, and add storage policies so a user reaches only their own files. Tell me which buckets you'd keep public (logos, product images) and why. Show me the changes.
+> List every storage bucket in my project and whether it's public. For any bucket holding user uploads, make it private, serve files through signed URLs that expire, and add storage policies so a user reaches only their own files. First look at the paths my app uploads to: a rule for each user's own folder hides every file stored under any other path, old ones included. If the paths are different, write the rule to fit them, or plan how to move the files. Tell me which buckets you'd keep public (logos, product images) and why. Show me the changes.
 
 **On the record:**
 - **2025-07-25, Tea app: verification selfies and IDs exposed.** An exposed Firebase storage bucket with no authentication held users' verification selfies and driver's licences. Tea estimated 72,000 images were accessed, 13,000 of them verification photos and ID images. *(There's no public evidence Tea was AI-built. It's here because the mistake is the same one.)* [404 Media (figures via NBC News)](https://www.404media.co/women-dating-safety-app-tea-breached-users-ids-posted-to-4chan/)
@@ -335,7 +335,7 @@ Every pattern below is tied to a dated public incident or study, or to the platf
 
 **Fix prompt** (paste into Lovable, Bolt, Cursor, Claude Code or your builder):
 
-> Find every Row Level Security policy in my database that reads user_metadata or raw_user_meta_data. Rewrite each one, as a new migration, to use app_metadata (which only the server can set) or a roles table that users can't write. Show me the SQL and how roles get assigned.
+> Find every Row Level Security policy in my database that reads user_metadata or raw_user_meta_data. Rewrite each one, as a new migration, to use app_metadata (which only the server can set) or a roles table that users can't write. Before the switch, list who has each role today and let me say who should: anyone could have given it to themselves, and nobody passes the new check until their role is set in the new place. Show me the SQL and how roles get assigned.
 
 **On the record:**
 - **Rule:** [Supabase Security Advisor: lint 0015, RLS references user metadata](https://supabase.com/docs/guides/database/database-linter?lint=0015_rls_references_user_metadata)
