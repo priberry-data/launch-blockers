@@ -111,7 +111,7 @@ test("the 1-in-5 File: every number is a published study figure, next to its pag
   for (const t of names) assert.ok(footer.includes(`**${t}**`), t);
   assert.deepEqual([...footer.matchAll(/^- \*\*([^*]+)\*\*/gm)].map((m) => m[1]), names, "all ten, in order");
   assert.match(footer, /ten free, open-source tools/);
-  assert.match(footer, /`npx rolelock@0\.1\.2 \.\/my-app`/);
+  assert.match(footer, /`npx rolelock@0\.1\.3 \.\/my-app`/);
   assert.match(footer, /MarkOS\*\*: an AI exec team on your own computer/);
   assert.match(md, /Apache-2\.0/);
 });

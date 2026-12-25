@@ -1,7 +1,7 @@
 {
   "repo": "https://github.com/priberry-data/meterlock",
   "tag": "v0.1.2",
-  "commit": "d26b4fb21f99e664aa7362949aa7ec03ff4573a8",
+  "commit": "5b8b1c9d5509c5c92340553976a9953a521eb8df",
   "license": "Apache-2.0",
   "files": {
     "analyze.mjs": "135cbf453ce15a34a0f11b16819d22f838fc0f12acd8919571c1a4ac996437da",
