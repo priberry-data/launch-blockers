@@ -5,7 +5,7 @@ window.PATTERNS = {
   "title": "Database tables with no Row Level Security",
   "severity": "critical",
   "why": "Supabase apps ship a public key in the browser on purpose. Row Level Security is the only thing that stops that key reading every row. Without it, anyone can read (and often change) the whole table.",
-  "fix": "Go through every table in my Supabase database. For each one that doesn't have Row Level Security enabled, write a new migration that enables it and adds policies so a signed-in user reaches only their own rows (auth.uid() = the owner column; add one if needed). If a table is meant to be public, say which and make it read-only. Don't edit old migrations. Show me the SQL before running anything.",
+  "fix": "Go through every table in my Supabase database. For each one that doesn't have Row Level Security enabled, write a new migration that enables it and adds policies so a signed-in user reaches only their own rows (auth.uid() = the owner column; add one if needed). If a table is meant to be public, say which and make it read-only. Don't let users change a row that holds their own role, plan, credits, balance or payments: only the server should write those. Don't edit old migrations. Show me the SQL before running anything.",
   "anchor": "https://github.com/priberry-data/launch-blockers/blob/main/PLAYBOOK.md#1-no-rls",
   "incidents": [
    {
@@ -46,7 +46,7 @@ window.PATTERNS = {
   "title": "Row Level Security is on, but the rule checks nothing",
   "severity": "high",
   "why": "RLS looks enabled in the dashboard, so everyone relaxes, but a condition of true lets everyone through. Fine for a product list, a leak for anything about people.",
-  "fix": "Find every Row Level Security policy in my database whose condition is simply true. For each, tell me whether the table holds anything about a specific person (names, emails, messages, payments, activity). Change nothing yet. Then propose a rewrite that limits it to the row's owner (auth.uid() = the owner column), as a new migration, and wait for my OK.",
+  "fix": "Find every Row Level Security policy in my database whose condition is simply true. For each, tell me whether the table holds anything about a specific person (names, emails, messages, payments, activity). Change nothing yet. Then propose a rewrite that limits it to the row's owner (auth.uid() = the owner column), as a new migration, and wait for my OK. If a policy is only for my server, drop it: the service_role key skips Row Level Security. If the table takes rows from visitors (a contact form), keep that working. Don't let users change a row that holds their own role, plan, credits, balance or payments: only the server should write those.",
   "anchor": "https://github.com/priberry-data/launch-blockers/blob/main/PLAYBOOK.md#2-open-policy",
   "incidents": [
    {

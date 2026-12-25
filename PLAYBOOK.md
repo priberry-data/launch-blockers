@@ -35,7 +35,7 @@ Every pattern below is tied to a dated public incident or study, or to the platf
 
 **Fix prompt** (paste into Lovable, Bolt, Cursor, Claude Code or your builder):
 
-> Go through every table in my Supabase database. For each one that doesn't have Row Level Security enabled, write a new migration that enables it and adds policies so a signed-in user reaches only their own rows (auth.uid() = the owner column; add one if needed). If a table is meant to be public, say which and make it read-only. Don't edit old migrations. Show me the SQL before running anything.
+> Go through every table in my Supabase database. For each one that doesn't have Row Level Security enabled, write a new migration that enables it and adds policies so a signed-in user reaches only their own rows (auth.uid() = the owner column; add one if needed). If a table is meant to be public, say which and make it read-only. Don't let users change a row that holds their own role, plan, credits, balance or payments: only the server should write those. Don't edit old migrations. Show me the SQL before running anything.
 
 **On the record:**
 - **2025-05-29, CVE-2025-48757: Lovable apps without working RLS.** Researchers found 170 of 1,645 apps listed on Lovable Launched with 303 exposed endpoints because Row Level Security was missing or misconfigured. NVD scores it 9.3 (critical); Lovable disputes it, saying each customer secures their own data. [Matt Palmer](https://mattpalmer.io/posts/statement-on-CVE-2025-48757/)
@@ -56,7 +56,7 @@ Every pattern below is tied to a dated public incident or study, or to the platf
 
 **Fix prompt** (paste into Lovable, Bolt, Cursor, Claude Code or your builder):
 
-> Find every Row Level Security policy in my database whose condition is simply true. For each, tell me whether the table holds anything about a specific person (names, emails, messages, payments, activity). Change nothing yet. Then propose a rewrite that limits it to the row's owner (auth.uid() = the owner column), as a new migration, and wait for my OK.
+> Find every Row Level Security policy in my database whose condition is simply true. For each, tell me whether the table holds anything about a specific person (names, emails, messages, payments, activity). Change nothing yet. Then propose a rewrite that limits it to the row's owner (auth.uid() = the owner column), as a new migration, and wait for my OK. If a policy is only for my server, drop it: the service_role key skips Row Level Security. If the table takes rows from visitors (a contact form), keep that working. Don't let users change a row that holds their own role, plan, credits, balance or payments: only the server should write those.
 
 **On the record:**
 - **2025-05-29, CVE-2025-48757: Lovable apps without working RLS.** The researchers counted apps where Row Level Security was missing or misconfigured. [Matt Palmer](https://mattpalmer.io/posts/statement-on-CVE-2025-48757/)
