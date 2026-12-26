@@ -5,7 +5,7 @@
 - **The Next.js check.** `check` (and the GitHub Action, and the deploy guard) now blocks when an app locks a Next.js version with the critical hole of 3 December 2025 (CVE-2025-55182, "React2Shell"), which lets a stranger run code on the server. In our December 2026 study, 21 of 259 public AI-built Next.js apps saved after the fix came out still locked one ([the study](https://priberry.com/research/nextjs-critical-hole/)). 0.5.0 said nothing about it.
 - **An Action on `@v0` can now fail on it.** The fix is one command on the same major version, such as `npm install next@15`.
 - It blocks only when everything agrees: the project runs Next.js, has an App Router page, isn't a static export, and every Next.js version in its lockfile is affected. When the files disagree, it's listed and doesn't block. Lockfiles from npm, pnpm, yarn and bun are read; bun's older binary `bun.lockb` isn't, and "Not checked" says so when that matters.
-- Tried on the study's 558 apps that list Next.js: it blocked all 198 the study found affected and none of the 309 found fixed. It blocked 7 more that the study had left out or called unclear; we read those, and each holds an app on an affected version.
+- Tried on the study's 558 apps that list Next.js: it blocked all 198 the study found affected and none of the 310 found fixed. It blocked 7 more that the study had left out or called unclear; we read those, and each holds an app on an affected version.
 - **It isn't a full list of known holes.** For a Next.js project, "Not checked" now says so and names `npm audit`.
 - It's listed apart from the 19 leak patterns and 18 AI toolchain checks, which are unchanged. Nothing is sent anywhere: the affected versions are in the package.
 
