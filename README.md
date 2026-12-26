@@ -92,7 +92,9 @@ On 3 December 2025 a critical hole in Next.js was made public (CVE-2025-55182, "
 
 `check` reads your lockfile and blocks when it holds one of those versions. The fix is one command, such as `npm install next@15`, then a new deploy. If the app was online on the old version, change its secret keys too.
 
-This looks for that one hole, not for every known one. Run `npm audit` for the full list. Its id for `.launch-blockers-ignore` is `next:critical-hole:package.json`.
+**Three later critical holes are listed but don't block:** [one](https://github.com/vercel/next.js/security/advisories/GHSA-2464-fhr4-w9xw) and [two](https://github.com/vercel/next.js/security/advisories/GHSA-2xp9-vwfh-vxw4) in how Next.js resizes images, and [one](https://github.com/vercel/next.js/security/advisories/GHSA-p293-qw3h-jr36) on Windows servers. Whether they reach your app depends on where it's hosted, which your files don't show. Next.js 15.5.28 and 16.4.1 are the first versions with all the fixes. Versions 13 and 14 had none on 26 December 2026. Apps that turn image optimization off, and static exports, aren't listed.
+
+This looks for those four holes, not for every known one. Run `npm audit` for the full list. The ids for `.launch-blockers-ignore` are `next:critical-hole:package.json` and `next:newer-holes:package.json`.
 
 ## AI toolchain checks
 

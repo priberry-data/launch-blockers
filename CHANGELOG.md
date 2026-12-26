@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **The Next.js check lists apps that are behind three later critical fixes.** 0.6.0 said nothing about Next.js 15.5.7 to 15.5.27, or 16.0.7 to 16.4.0. These holes matter only when a server resizes images for Next.js, or runs on Windows, and the files can't show that, so the finding doesn't block.
+- Next.js 13 and 14 are listed too, on either router: they had no release with all the fixes on 26 December 2026.
+- Not listed: static exports, and apps with `images.unoptimized` or their own image loader. An app that already has the December 2025 finding gets only that one, because the same update closes everything.
+- Tried on the 558 saved apps of our Next.js study: 27 get the new finding. Most of the others that are behind have image optimization turned off (511 of the 558 do). What blocks is unchanged: all 198 apps the study found affected, and none it found fixed.
 - **The 1-in-5 File has rules for packages:** don't write versions from memory, stay above Next.js's known critical holes,
   never make up a package name, keep one lockfile. The copy on priberry.com has them already.
 - The file starts Crumple with `scan`, which needs no key.

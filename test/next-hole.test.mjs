@@ -7,7 +7,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { check, checkFiles, render, IGNORE_FILE } from "../src/check.mjs";
-import { isAffected, lockedVersions, nextHole, locksFor } from "../src/next-hole.mjs";
+import { isAffected, hasNewerHole, lockedVersions, nextHole, locksFor } from "../src/next-hole.mjs";
 import { readTree } from "./tree.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -71,8 +71,8 @@ test("the update stays on the app's own major version", () => {
 
 test("left alone: a fixed version, the Pages Router, a static export, and a project that never runs Next.js", () => {
   const lock = { "package-lock.json": npm("15.2.4") };
-  assert.deepStrictEqual(sev({ ...PAGE, "package.json": pkg("^15.2.4"), "package-lock.json": npm("15.5.9") }), []);
-  assert.deepStrictEqual(sev({ "pages/index.tsx": "", "package.json": pkg(), ...lock }), []);
+  assert.deepStrictEqual(sev({ ...PAGE, "package.json": pkg("^15.2.4"), "package-lock.json": npm("15.5.31") }), []);
+  assert.deepStrictEqual(sev({ "pages/index.tsx": "", "package.json": pkg(), "package-lock.json": npm("16.5.3") }), []);
   assert.deepStrictEqual(sev({ ...PAGE, "package.json": pkg(), ...lock, "next.config.mjs": `export default { output: "export" };` }), []);
   assert.deepStrictEqual(sev({ ...PAGE, "package.json": pkg("15.2.4", { scripts: { build: "vite build" } }), ...lock }), []);
   assert.deepStrictEqual(sev({ ...PAGE, "node_modules/x/package.json": pkg(), "node_modules/x/app/page.js": "", "package.json": "{}" }), []);
@@ -87,6 +87,47 @@ test("listed, not blocking: files that disagree about the version, or an export 
   assert.deepStrictEqual(sev({ ...PAGE, "package.json": pkg("15.5.9"), "package-lock.json": npm("15.2.4") }), ["medium"]);
   assert.deepStrictEqual(sev({ ...PAGE, "package.json": pkg(), "package-lock.json": npm("15.2.4"), "bun.lockb": "\u0000" }), ["medium"]);
   assert.deepStrictEqual(sev({ ...PAGE, "package.json": pkg(), "package-lock.json": npm("15.2.4"), "next.config.js": `module.exports = { output: process.env.CI ? "export" : undefined };` }), ["medium"]);
+});
+
+const newer = (files) => run(files).findings.map((f) => [f.id, f.severity]);
+const LISTED = [["next:newer-holes:package.json", "medium"]];
+
+test("the newer holes: the versions are the advisories', at both ends", () => {
+  for (const v of ["10.0.0", "12.3.4", "13.5.11", "14.2.35", "15.0.0", "15.5.7", "15.5.24", "15.5.27", "16.0.0", "16.0.10", "16.3.3", "16.4.0"]) assert.ok(hasNewerHole(v), v);
+  for (const v of ["9.5.5", "15.5.28", "15.5.31", "16.4.1", "16.5.3", "17.0.0", "latest", ""]) assert.ok(!hasNewerHole(v), v);
+});
+
+test("a version behind the newer fixes is listed once and doesn't block, on either router", () => {
+  for (const v of ["14.2.35", "15.5.7", "15.5.27", "16.0.10", "16.4.0"]) assert.deepStrictEqual(newer({ ...PAGE, "package.json": pkg(v), "package-lock.json": npm(v) }), LISTED, v);
+  assert.deepStrictEqual(newer({ "pages/index.tsx": "", "package.json": pkg(), "package-lock.json": npm("15.2.4") }), LISTED);
+  const r = same(project({ ...PAGE, "package.json": pkg("16.0.10"), "pnpm-lock.yaml": pnpm("16.0.10") }));
+  assert.notStrictEqual(r.status, "BLOCKED");
+  assert.match(run({ ...PAGE, "package.json": pkg("16.0.10"), "pnpm-lock.yaml": pnpm("16.0.10") }).findings[0].fix, /pnpm add next@16\b/);
+});
+
+test("the December 2025 hole and the newer ones are one finding: the same update closes both", () => {
+  assert.deepStrictEqual(newer({ ...PAGE, "package.json": pkg(), "package-lock.json": npm("15.2.4") }), [["next:critical-hole:package.json", "critical"]]);
+});
+
+test("Next.js 14 and older: says there is no fixed release, and to move to 15", () => {
+  for (const files of [{ "package.json": pkg("14.2.16"), "package-lock.json": npm("14.2.16") }, { "package.json": pkg("^14.2.0") }]) {
+    const [f] = run({ ...PAGE, ...files }).findings;
+    assert.match(f.fix, /Move to Next\.js 15 \(npm install next@15\).*Version 14 had no release/);
+    assert.match(f.prompt, /one major version at a time/);
+  }
+});
+
+test("the newer holes are left alone: no image optimizer, a static export, a fixed copy in any lockfile", () => {
+  const old = { ...PAGE, "package.json": pkg("^16.0.0"), "package-lock.json": npm("16.0.10") };
+  for (const c of ["export default { images: { unoptimized: true } };", `export default { images: { loader: "custom", loaderFile: "./l.js" } };`]) {
+    const r = run({ ...old, "next.config.mjs": c });
+    assert.deepStrictEqual(r.findings, [], c);
+    assert.ok(r.notes.length === 1 && /runs on Windows/.test(r.notes[0].how), c);
+  }
+  assert.ok(!run({ ...PAGE, "package.json": pkg("16.3.3"), "package-lock.json": npm("16.3.3"), "next.config.mjs": "export default { images: { unoptimized: true } };" }).notes.some((n) => /Windows/.test(n.how)));
+  assert.deepStrictEqual(newer({ ...old, "next.config.mjs": "export default {\n  // images: { unoptimized: true },\n};" }), LISTED);
+  assert.deepStrictEqual(newer({ ...old, "next.config.mjs": `export default { output: "export" };` }), []);
+  assert.deepStrictEqual(newer({ ...old, "pnpm-lock.yaml": pnpm("16.5.3") }), []);
 });
 
 test("no lockfile: an exact version counts, a range installs a fixed one", () => {

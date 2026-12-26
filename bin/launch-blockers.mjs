@@ -66,7 +66,7 @@ else if (cmd === "check") {
   else {
     patterns.forEach((p, i) => console.log(`${String(i + 1).padStart(2)}. ${p.title}  [${p.severity}, ${p.detection}]\n    ${p.incidents.map((x) => `${x.date} ${x.title}`).join(" · ") || "rule: " + (p.rules[0]?.source_name || "")}`));
     console.log("\nPlus the AI bill check: a paid AI call anyone on the internet can make you pay for (no sign-in, no request limit, no spending cap).\n    https://priberry.com/research/ai-bill/");
-    console.log("\nPlus the Next.js check: a locked Next.js version with the critical hole of December 2025, which lets a stranger run code on your server.\n    https://priberry.com/research/nextjs-critical-hole/");
+    console.log("\nPlus the Next.js check: a locked Next.js version with the critical hole of December 2025, which lets a stranger run code on your server. Versions behind three later critical fixes are listed and don't block.\n    https://priberry.com/research/nextjs-critical-hole/");
     // The AI toolchain checks: crumplelab's rules for the agent setup a repository ships (also run by crumple scan).
     const { RULES } = await import("../src/toolchain.mjs");
     console.log(`\nPlus ${RULES.length} AI toolchain checks on the agent setup this repository ships (hooks, MCP servers, approvals, agent workflows, hidden text):`);
