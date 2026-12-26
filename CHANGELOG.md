@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **The 1-in-5 File has rules for packages:** don't write versions from memory, stay above Next.js's known critical holes,
+  never make up a package name, keep one lockfile. The copy on priberry.com has them already.
+- The file starts Crumple with `scan`, which needs no key.
+
 ## 0.6.0
 
 - **The Next.js check.** `check` (and the GitHub Action, and the deploy guard) now blocks when an app locks a Next.js version with the critical hole of 3 December 2025 (CVE-2025-55182, "React2Shell"), which lets a stranger run code on the server. In our December 2026 study, 21 of 259 public AI-built Next.js apps saved after the fix came out still locked one ([the study](https://priberry.com/research/nextjs-critical-hole/)). 0.5.0 said nothing about it.

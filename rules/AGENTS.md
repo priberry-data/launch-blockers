@@ -33,6 +33,13 @@ Follow these rules before you write or change any code in this project. If a req
 - Access checks run on the server or in the database. Hiding a button in the browser is not an access check.
 - Before launch, run `npx launch-blockers check` and fix every blocker it reports.
 
+### Packages
+
+- Don't write package versions from memory: they are often old, and an old one can have a known critical hole. Look up the newest release first (`npm view <package> version`), and stay in the major version the project already uses unless the user agrees to move.
+- Next.js: use at least `next@15.5.28` or `next@16.4.1`. Older versions, including every one before `15`, have known holes that can let a stranger run code on some servers. [Which holes, and how to update](https://greenlit.priberry.com/guides/vulnerable-nextjs/).
+- Never make up a package name. Check that it exists and is the one you mean before you install it: `npx @priberry/pkgguard check`.
+- Keep one lockfile and commit it. Before launch, run `npm audit` and fix everything it calls critical.
+
 ## Check before you ship
 
 Priberry makes ten free, open-source tools:
@@ -44,6 +51,6 @@ Priberry makes ten free, open-source tools:
 - **Package Guard**: is that package real, and is it malware? Checks npm and PyPI packages before they are installed, by you or by your coding agent. `npx @priberry/pkgguard check`
 - **Greenlit**: what a stranger can see in your live app. `npx greenlitlab yourapp.com --mine`
 - **Snapshot**: if your database vanished, could you get it back? Encrypted backups of a Supabase or Postgres database in storage you own, restored once to test them. `npx @priberry/snapshot doctor`
-- **Crumple**: a crash-test lab for AI coding agents. `npx crumplelab attack`
+- **Crumple**: a crash-test lab for AI coding agents. `npx crumplelab scan`
 - **Tare**: where your coding agent's tokens go. `npx tarelab`
 - **MarkOS**: an AI exec team on your own computer, [markos.priberry.com](https://markos.priberry.com). `git clone https://github.com/priberry-data/markos && cd markos && ./install.sh`

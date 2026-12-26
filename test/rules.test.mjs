@@ -106,6 +106,9 @@ test("the 1-in-5 File: every number is a published study figure, next to its pag
   assert.ok(role);
   assert.ok(!/\d|study|research|priberry|\]\(/i.test(role), role);
   assert.match(md, /https:\/\/greenlit\.priberry\.com\/blockers\/key-panic\//);
+  // The versions to stay above change with time, so the line links the guide that is kept up to date.
+  const next = md.split("\n").find((l) => l.startsWith("- Next.js:"));
+  assert.match(next, /`next@15\.5\.28` or `next@16\.4\.1`.*\(https:\/\/greenlit\.priberry\.com\/guides\/vulnerable-nextjs\/\)/);
   const footer = md.slice(md.indexOf("## Check before you ship"));
   const names = ["Launch Blockers", "Rolelock", "Meterlock", "Data Map", "Package Guard", "Greenlit", "Snapshot", "Crumple", "Tare", "MarkOS"];
   for (const t of names) assert.ok(footer.includes(`**${t}**`), t);
