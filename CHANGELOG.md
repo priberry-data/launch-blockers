@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.0
 
 - **The Next.js check lists apps that are behind three later critical fixes.** 0.6.0 said nothing about Next.js 15.5.7 to 15.5.27, or 16.0.7 to 16.4.0. These holes matter only when a server resizes images for Next.js, or runs on Windows, and the files can't show that, so the finding doesn't block.
 - Next.js 13 and 14 are listed too, on either router: they had no release with all the fixes on 26 December 2026.
