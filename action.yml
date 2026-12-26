@@ -14,7 +14,7 @@ inputs:
     default: blockers
   version:
     description: The exact launch-blockers version to run from npm (x.y.z). The default is the release this Action ships with.
-    default: "0.5.0"
+    default: "0.6.0"
 
 outputs:
   status:

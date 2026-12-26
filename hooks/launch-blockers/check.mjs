@@ -7,6 +7,8 @@ import { readFolder } from "./scan.mjs";
 import { checkFiles, IGNORE_FILE, LIST_SKIP, SCHEMA } from "./check-files.mjs";
 import { TOOLCHAIN_FILES, TOOLCHAIN_DIRS, MAX_BYTES } from "./toolchain.mjs";
 
+import { nextProjects, locksFor, MAX_LOCK_BYTES } from "./next-hole.mjs";
+
 export * from "./check-files.mjs";
 
 function listFiles(root, max = 4000) {
@@ -53,6 +55,20 @@ function readToolchain(root, files) {
   }
 }
 
+// The lockfiles of projects that run Next.js, for the Next.js check: Greenlit's reader only notes that a lockfile exists.
+function readNextLocks(root, files) {
+  const disk = (name) => {
+    try {
+      const full = path.join(root, ...name.split("/"));
+      const st = fs.statSync(full);
+      return st.isFile() && st.size <= MAX_LOCK_BYTES ? fs.readFileSync(full, "utf8") : null;
+    } catch {
+      return null;
+    }
+  };
+  for (const { dir } of nextProjects([...files.keys()], disk)) for (const l of locksFor(dir, (n) => files.has(n))) if (files.get(l) == null) files.set(l, disk(l));
+}
+
 // The folder on this computer: greenlitlab's reader, plus every file name (for the notes on what wasn't checked)
 // and the ignore file.
 export function check(dir = ".") {
@@ -65,6 +81,7 @@ export function check(dir = ".") {
   }
   for (const f of listFiles(root)) if (!input.files.has(f)) input.files.set(f, null);
   readToolchain(root, input.files);
+  readNextLocks(root, input.files);
   try {
     input.files.set(IGNORE_FILE, fs.readFileSync(path.join(root, IGNORE_FILE)));
   } catch {

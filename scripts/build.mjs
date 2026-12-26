@@ -82,6 +82,8 @@ Findings whose id starts with \`toolchain:\` come from the ${TC} AI toolchain ch
 
 Findings whose id starts with \`ai-bill:\` are about money, not data: a paid AI call that anyone on the internet can make the user pay for. Say so plainly, and offer the \`prompt\`. If the user says the route is public on purpose, ask whether a hard monthly limit is set in the AI provider's dashboard; the scan can't see that.
 
+Findings whose id starts with \`next:\` are about the Next.js version: it has a known critical hole that lets a stranger run code on the server. Put this first. Offer the \`prompt\`, which updates Next.js. After the update, tell the user to deploy, and to replace the app's secret keys if it was online on the old version.
+
 ## 2. Review what no scan can judge
 For each of these, do the check yourself by reading the code, and report a clear yes, no or not applicable:
 

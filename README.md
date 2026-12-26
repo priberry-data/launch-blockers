@@ -86,6 +86,14 @@ A route that calls OpenAI, Anthropic, Gemini or another paid AI for whoever asks
 
 A hard monthly limit set in the provider's dashboard isn't in your files, so the check can't see it. If the route is public on purpose and you've set one, add its id (`ai-bill:open-ai-call:<file>`) to `.launch-blockers-ignore` with that reason. The analysis is [Meterlock](https://github.com/priberry-data/meterlock)'s, which also covers email and SMS, token caps and bot checks, and comes with a limiter to put in front of the call.
 
+## The Next.js check
+
+On 3 December 2025 a critical hole in Next.js was made public (CVE-2025-55182, "React2Shell"). On an app that uses the App Router, a stranger can run code on your server with one request. Of 259 public AI-built Next.js apps saved after the fix came out, 21 still locked an affected version ([the study](https://priberry.com/research/nextjs-critical-hole/)).
+
+`check` reads your lockfile and blocks when it holds one of those versions. The fix is one command, such as `npm install next@15`, then a new deploy. If the app was online on the old version, change its secret keys too.
+
+This looks for that one hole, not for every known one. Run `npm audit` for the full list. Its id for `.launch-blockers-ignore` is `next:critical-hole:package.json`.
+
 ## AI toolchain checks
 
 `check` also reads the agent setup the repository ships, for <!--tc-->18<!--/tc--> ways AI coding tools have been turned against the people using them. Binance says the first foothold in its October 2026 theft was a modified installer for an AI coding tool, and Google reported attackers editing `.claude/settings.json` so that starting Claude Code downloaded a backdoor. These checks are not leak patterns and aren't counted in the <!--n-->19<!--/n-->: they look for a repository that makes an agent, or everyone who opens it, run code without asking.

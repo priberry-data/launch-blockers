@@ -6,6 +6,7 @@
 import { scanFiles, HOSTED_LIMITS } from "./scan-files.mjs";
 import { checkToolchain, wantsPath } from "./toolchain.mjs";
 import { aiBill } from "./ai-bill.mjs";
+import { nextHole } from "./next-hole.mjs";
 
 
 // Findings whose leak the simulator plays get a link to a replay of exactly that leak, on a pretend app.
@@ -170,6 +171,9 @@ export function checkFiles(input, opts = {}) {
     findings.push(f);
   }
   findings.push(...toolchain);
+  const next = nextHole(map, { read: (k, v) => entry(map, k, v) });
+  findings.push(...next.findings);
+  notChecked.push(...next.notes);
   const bill = aiBill(map, { read: (k, v) => entry(map, k, v), maxBytes: limit(opts.maxBytes, HOSTED_LIMITS.maxBytes), msLeft });
   findings.push(...bill.findings);
   notChecked.push(...bill.notes);

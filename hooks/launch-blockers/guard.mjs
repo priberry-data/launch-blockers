@@ -13,7 +13,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { classify } from "./classify.mjs";
 
-const VERSION = "0.5.0";
+const VERSION = "0.6.0";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SERIOUS = new Set(["critical", "high"]);
 const CANT_PROMPT = new Set(["bypassPermissions", "dontAsk"]);
@@ -86,7 +86,8 @@ const NO_SELF_IGNORE = "Don't add these to .launch-blockers-ignore yourself: onl
 if (blocking.length) {
   const n = blocking.length;
   const bills = blocking.filter((f) => String(f.id).startsWith("ai-bill:")).length;
-  const found = !bills ? `${n} way${n > 1 ? "s" : ""} this app can leak data` : bills === n ? `${n} place${n > 1 ? "s" : ""} where anyone can run up this app's AI bill` : `${n} things to fix first (ways this app can leak data, or let anyone run up its AI bill)`;
+  const holes = blocking.filter((f) => String(f.id).startsWith("next:")).length;
+  const found = holes ? `${n} thing${n > 1 ? "s" : ""} to fix first (${n > 1 ? "one is " : ""}a Next.js version that lets a stranger run code on the server)` : !bills ? `${n} way${n > 1 ? "s" : ""} this app can leak data` : bills === n ? `${n} place${n > 1 ? "s" : ""} where anyone can run up this app's AI bill` : `${n} things to fix first (ways this app can leak data, or let anyone run up its AI bill)`;
   const head = `launch-blockers found ${found}, so ${what} is held.`;
   const body = `${list(blocking)}\nFix these, then try again. Full report: npx launch-blockers check. ${NO_SELF_IGNORE}`;
   if (sure) decide("deny", `${head}\n${body}`);
