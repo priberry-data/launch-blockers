@@ -27,7 +27,7 @@ test("plugin: hooks/ is what scripts/plugin.mjs builds from src/ (run npm run pl
   assert.equal(read(ROOT, "hooks", "hooks.json"), read(out, "hooks", "hooks.json"));
   const hooks = JSON.parse(read(ROOT, "hooks", "hooks.json")).hooks.PreToolUse;
   assert.equal(hooks.length, 1);
-  assert.equal(hooks[0].matcher, "Bash|mcp__.*");
+  assert.equal(hooks[0].matcher, "Bash|PowerShell|mcp__.*");
   assert.equal(hooks[0].hooks[0].command, PLUGIN_COMMAND);
   assert.match(PLUGIN_COMMAND, /^node "\$\{CLAUDE_PLUGIN_ROOT\}\/hooks\/launch-blockers\/guard\.mjs" \|\| \{ .* exit 2; \}$/);
   // scan.mjs is greenlitlab's file; it's compared only when the installed greenlitlab is the one it was copied from.

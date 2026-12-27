@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const BUNDLE = "launch-blockers"; // .claude/hooks/launch-blockers/
 const OLD_HOOK_FILE = "launch-blockers-guard.mjs"; // 0.1.0 installed a single file that ran npx
-const MATCHER = "Bash|mcp__.*";
+const MATCHER = "Bash|PowerShell|mcp__.*";
 const shq = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
 
 function scanSource(file = "scan.mjs") {
@@ -32,7 +32,7 @@ function toolchainSource() {
 // or scripts/plugin.mjs writes them into the Claude Code plugin's hooks/ folder.
 export function writeGuardBundle(hookDir, version) {
   fs.mkdirSync(hookDir, { recursive: true });
-  for (const f of ["classify.mjs", "check.mjs", "check-files.mjs", "run-check.mjs", "ai-bill.mjs", "next-hole.mjs"]) fs.copyFileSync(path.join(ROOT, "src", f), path.join(hookDir, f));
+  for (const f of ["classify.mjs", "powershell.mjs", "check.mjs", "check-files.mjs", "run-check.mjs", "ai-bill.mjs", "next-hole.mjs"]) fs.copyFileSync(path.join(ROOT, "src", f), path.join(hookDir, f));
   fs.rmSync(path.join(hookDir, "ai-bill"), { recursive: true, force: true }); // an older copy may hold files this one doesn't
   fs.cpSync(path.join(ROOT, "src", "ai-bill"), path.join(hookDir, "ai-bill"), { recursive: true });
   for (const f of ["scan.mjs", "scan-files.mjs"]) fs.copyFileSync(scanSource(f), path.join(hookDir, f));

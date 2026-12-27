@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.1
+
+- **On Windows, the deploy guard now sees deploys run through Claude Code's PowerShell tool.** Until now it only watched the
+  Bash tool, so such a deploy went out unchecked. If you installed the guard with `npx launch-blockers install`, run that
+  again: your settings need the new entry. The Claude Code plugin gets it with its update.
+- It reads PowerShell's own ways of writing a command: `vercel.cmd`, `& "C:\path\vercel.cmd"`, `Set-Location`, `iex`,
+  `Start-Process`, `cmd /c`, `powershell -Command`. Text that only mentions a deploy, such as a commit message, still passes.
+- Not covered yet: a Windows computer without Git Bash, where Claude Code runs hooks in PowerShell instead.
+
 ## 0.7.0
 
 - **The Next.js check lists apps that are behind three later critical fixes.** 0.6.0 said nothing about Next.js 15.5.7 to 15.5.27, or 16.0.7 to 16.4.0. These holes matter only when a server resizes images for Next.js, or runs on Windows, and the files can't show that, so the finding doesn't block.

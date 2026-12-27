@@ -12,6 +12,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { classify } from "./classify.mjs";
+import { fromPowerShell } from "./powershell.mjs";
 
 const VERSION = "__VERSION__";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -37,11 +38,11 @@ const ask = (reason) => (CANT_PROMPT.has(input?.permission_mode) ? decide("deny"
 
 let deploys = [];
 let maybe = [];
-if (tool === "Bash") {
+if (tool === "Bash" || tool === "PowerShell") {
   const command = input?.tool_input?.command;
   if (typeof command !== "string") process.exit(0);
   try {
-    ({ deploys, maybe } = classify(command, cwd));
+    ({ deploys, maybe } = classify(tool === "PowerShell" ? fromPowerShell(command) : command, cwd));
   } catch (e) {
     maybe = [`the command couldn't be read (${clean(e.message)})`];
   }
