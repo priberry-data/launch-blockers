@@ -5,16 +5,16 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { writeGuardBundle, guardCommand, hookEntry } from "../src/install.mjs";
+import { writeGuardBundle, directHook, hookEntry } from "../src/install.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-export const PLUGIN_COMMAND = guardCommand("node", `"\${CLAUDE_PLUGIN_ROOT}/hooks/launch-blockers/guard.mjs"`, "disable the launch-blockers plugin in /plugin");
+export const PLUGIN_HOOK = directHook("${CLAUDE_PLUGIN_ROOT}/hooks/launch-blockers/guard.mjs");
 
 export function build(root = ROOT) {
   const { version } = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
   const hooks = path.join(root, "hooks");
   writeGuardBundle(path.join(hooks, "launch-blockers"), version);
-  fs.writeFileSync(path.join(hooks, "hooks.json"), JSON.stringify({ description: "launch-blockers deploy guard: checks the project before a deploy command runs", hooks: { PreToolUse: [hookEntry(PLUGIN_COMMAND)] } }, null, 2) + "\n");
+  fs.writeFileSync(path.join(hooks, "hooks.json"), JSON.stringify({ description: "launch-blockers deploy guard: checks the project before a deploy command runs", hooks: { PreToolUse: [hookEntry(PLUGIN_HOOK)] } }, null, 2) + "\n");
   return version;
 }
 

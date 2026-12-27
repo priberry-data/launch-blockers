@@ -6,7 +6,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
-import { build, PLUGIN_COMMAND } from "../scripts/plugin.mjs";
+import { build } from "../scripts/plugin.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (...p) => fs.readFileSync(path.join(...p), "utf8");
@@ -28,8 +28,7 @@ test("plugin: hooks/ is what scripts/plugin.mjs builds from src/ (run npm run pl
   const hooks = JSON.parse(read(ROOT, "hooks", "hooks.json")).hooks.PreToolUse;
   assert.equal(hooks.length, 1);
   assert.equal(hooks[0].matcher, "Bash|PowerShell|mcp__.*");
-  assert.equal(hooks[0].hooks[0].command, PLUGIN_COMMAND);
-  assert.match(PLUGIN_COMMAND, /^node "\$\{CLAUDE_PLUGIN_ROOT\}\/hooks\/launch-blockers\/guard\.mjs" \|\| \{ .* exit 2; \}$/);
+  assert.deepEqual(hooks[0].hooks, [{ type: "command", command: "node", args: ["${CLAUDE_PLUGIN_ROOT}/hooks/launch-blockers/guard.mjs"], onFailure: "block", timeout: 120 }]);
   // scan.mjs is greenlitlab's file; it's compared only when the installed greenlitlab is the one it was copied from.
   for (const f of ["guard.mjs", "classify.mjs", "check.mjs", "check-files.mjs", "run-check.mjs", "ai-bill.mjs", "VERSION"]) assert.equal(read(ROOT, "hooks", "launch-blockers", f), read(out, "hooks", "launch-blockers", f), f);
   assert.match(read(ROOT, "hooks", "launch-blockers", "scan.mjs"), /export function codeScan/);

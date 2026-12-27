@@ -46,8 +46,12 @@ export function writeGuardBundle(hookDir, version) {
 export const guardCommand = (node, guardPath, off) =>
   `${node} ${guardPath} || { echo 'launch-blockers: the deploy guard could not run (is node on PATH?), so this command is held. To turn the guard off, ${off}.' >&2; exit 2; }`;
 
+// The same guard started directly, with no shell: works where Claude Code has no Git Bash and would use PowerShell.
+// onFailure holds the command if node can't start (Claude Code 2.1.295 or later).
+export const directHook = (guardPath) => ({ type: "command", command: "node", args: [guardPath], onFailure: "block" });
+
 // One PreToolUse entry: shell commands and MCP tools, two minutes for the check.
-export const hookEntry = (command) => ({ matcher: MATCHER, hooks: [{ type: "command", command, timeout: 120 }] });
+export const hookEntry = (hook) => ({ matcher: MATCHER, hooks: [{ ...hook, timeout: 120 }] });
 
 export function install({ global = false, dir = ".", version }) {
   const project = path.resolve(dir);
@@ -86,14 +90,15 @@ export function install({ global = false, dir = ".", version }) {
   done.push(`guard: ${hookDir}/guard.mjs (with its own copy of the check; nothing is downloaded at deploy time)`);
 
   // 4. The setting. If node can't run, the command is held (exit 2) rather than let through.
-  const guardPath = global ? shq(path.join(hookDir, "guard.mjs")) : `"$CLAUDE_PROJECT_DIR/.claude/hooks/${BUNDLE}/guard.mjs"`;
-  // A global install lives in your home folder, so it can remember where node is; a project install is shared, so it can't.
-  const node = global ? `"$(command -v node || echo ${shq(process.execPath)})"` : "node";
-  const command = guardCommand(node, guardPath, "remove its entry from .claude/settings.json");
+  // A project's settings are shared by people on different systems, so there it is started without a shell.
+  // A global install on Mac or Linux goes through sh, so it can remember where node is.
+  const hook = !global ? directHook(`\${CLAUDE_PROJECT_DIR}/.claude/hooks/${BUNDLE}/guard.mjs`)
+    : process.platform === "win32" ? directHook(path.join(hookDir, "guard.mjs").replace(/\\/g, "/"))
+      : { type: "command", command: guardCommand(`"$(command -v node || echo ${shq(process.execPath)})"`, shq(path.join(hookDir, "guard.mjs")), "remove its entry from .claude/settings.json"), onFailure: "block" };
 
   settings.hooks ??= {};
   settings.hooks.PreToolUse ??= [];
-  const ours = (h) => typeof h?.command === "string" && (h.command === command || /^node "[^"]*launch-blockers-guard\.mjs"$/.test(h.command) || h.command.includes(`/hooks/${BUNDLE}/guard.mjs`));
+  const ours = (h) => typeof h?.command === "string" && (Array.isArray(h.args) && h.args.some((a) => String(a).includes(`/hooks/${BUNDLE}/guard.mjs`)) || /^node "[^"]*launch-blockers-guard\.mjs"$/.test(h.command) || h.command.includes(`/hooks/${BUNDLE}/guard.mjs`));
   let replaced = false;
   for (const m of settings.hooks.PreToolUse) {
     if (!isObj(m) || !Array.isArray(m.hooks)) continue;
@@ -102,7 +107,7 @@ export function install({ global = false, dir = ".", version }) {
     if (m.hooks.length !== before) replaced = true;
   }
   settings.hooks.PreToolUse = settings.hooks.PreToolUse.filter((m) => !isObj(m) || !Array.isArray(m.hooks) || m.hooks.length);
-  settings.hooks.PreToolUse.push(hookEntry(command));
+  settings.hooks.PreToolUse.push(hookEntry(hook));
   fs.mkdirSync(base, { recursive: true });
   fs.writeFileSync(settingsPath, JSON.stringify(settings, null, 2) + "\n");
   done.push(`setting: ${replaced ? "updated" : "added"} the PreToolUse hook in ${settingsPath}`);

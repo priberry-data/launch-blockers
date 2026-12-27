@@ -148,10 +148,15 @@ test("audit: install refuses odd settings without writing anything, and replaces
   execFileSync("node", [BIN, "install", dir]);
   const after = JSON.parse(fs.readFileSync(s, "utf8"));
   const cmds = after.hooks.PreToolUse.flatMap((m) => m.hooks.map((h) => h.command));
-  assert.equal(cmds.filter((c) => c.includes("launch-blockers/guard.mjs")).length, 1, "one guard entry");
+  const guards = after.hooks.PreToolUse.flatMap((m) => m.hooks).filter((h) => h.args?.[0]?.endsWith("/hooks/launch-blockers/guard.mjs"));
+  assert.equal(guards.length, 1, "one guard entry");
+  assert.deepEqual([guards[0].command, guards[0].onFailure], ["node", "block"], "started without a shell; if node can't run, the command is held");
+  // 0.7.1 and before went through a shell: that entry is replaced, not doubled.
+  fs.writeFileSync(s, JSON.stringify({ hooks: { PreToolUse: [{ matcher: "Bash", hooks: [{ type: "command", command: 'node "$CLAUDE_PROJECT_DIR/.claude/hooks/launch-blockers/guard.mjs" || { echo no >&2; exit 2; }' }] }] } }));
+  execFileSync("node", [BIN, "install", dir]);
+  assert.deepEqual(JSON.parse(fs.readFileSync(s, "utf8")).hooks.PreToolUse.flatMap((m) => m.hooks), guards, "the 0.7.1 entry is replaced");
   assert.ok(!cmds.some((c) => c.includes('launch-blockers-guard.mjs"')), "the 0.1.0 entry is gone");
   assert.ok(cmds.includes("echo launch-blockers-guard.mjs.bak"), "someone else's hook is left alone");
-  assert.match(cmds.find((c) => c.includes("launch-blockers/guard.mjs")), /\|\| \{ .*exit 2; \}$/, "if node can't run, the command is held");
   fs.rmSync(dir, { recursive: true });
 });
 

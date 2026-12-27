@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.2
+
+- **The deploy guard works on Windows without Git Bash.** Claude Code then runs hooks in PowerShell, which couldn't start the
+  guard. In a project and in the Claude Code plugin it is now started directly, with no shell. A global install on Windows is too.
+- If you installed it with `npx launch-blockers install`, run that again to get the new entry. The old one is replaced.
+- Needs Claude Code 2.1.139 or later (May 2026). From 2.1.295 on, a deploy is also held when the guard can't start at all.
+
 ## 0.7.1
 
 - **On Windows, the deploy guard now sees deploys run through Claude Code's PowerShell tool.** Until now it only watched the
