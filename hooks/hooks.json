@@ -7,7 +7,11 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/launch-blockers/guard.mjs\" || { echo 'launch-blockers: the deploy guard could not run (is node on PATH?), so this command is held. To turn the guard off, disable the launch-blockers plugin in /plugin.' >&2; exit 2; }",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/launch-blockers/guard.mjs"
+            ],
+            "onFailure": "block",
             "timeout": 120
           }
         ]

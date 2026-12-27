@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 import { classify } from "./classify.mjs";
 import { fromPowerShell } from "./powershell.mjs";
 
-const VERSION = "0.7.1";
+const VERSION = "0.7.2";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SERIOUS = new Set(["critical", "high"]);
 const CANT_PROMPT = new Set(["bypassPermissions", "dontAsk"]);
@@ -53,12 +53,18 @@ if (!deploys.length && !maybe.length) process.exit(0);
 
 // Check the whole project the deploy comes from: the folder itself, up to its git root, so migrations and a
 // committed .env at the top of a repo count even when the deploy runs in a subfolder.
+const real = (p) => { try { return fs.realpathSync.native(p); } catch { return path.resolve(p); } };
+const inside = (parent, p) => { const rel = path.relative(real(parent), real(p)); return !rel || (!rel.startsWith("..") && !path.isAbsolute(rel)); };
+// The whole disk, your home folder, anything above it, or the temp folder: never one project, so it is never read.
+const tooWide = (d) => path.dirname(real(d)) === real(d) || inside(d, os.homedir()) || inside(d, os.tmpdir());
 function projectRoot(dir) {
   let d = path.resolve(dir);
   while (!fs.existsSync(d) && path.dirname(d) !== d) d = path.dirname(d); // `cd web; vercel` runs here if web is missing
+  // A missing folder somewhere else must not turn into a check of whatever is above it, up to the whole disk.
+  if (d !== path.resolve(dir) && !inside(cwd, d)) d = path.resolve(cwd);
   try {
     const top = execFileSync("git", ["-C", d, "rev-parse", "--show-toplevel"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 5000 }).trim();
-    if (top && top !== os.homedir()) return top;
+    if (top && !tooWide(top)) return top;
   } catch {}
   return d;
 }
@@ -66,6 +72,10 @@ const roots = [...new Set((deploys.length ? deploys : [{ dir: cwd }]).map((d) =>
 
 const results = [];
 for (const root of roots) {
+  if (tooWide(root)) {
+    results.push({ status: "NOT CHECKED", dir: root, reason: `${clean(root)} is not a project's own folder, so it wasn't read. Run the deploy from the project's folder`, blocking: [], ignored: [], notChecked: [] });
+    continue;
+  }
   try {
     const text = execFileSync(process.execPath, [path.join(HERE, "run-check.mjs"), root], { encoding: "utf8", timeout: 60000, maxBuffer: 64 * 1024 * 1024, cwd: os.tmpdir(), stdio: ["ignore", "pipe", "pipe"] });
     const r = JSON.parse(text);

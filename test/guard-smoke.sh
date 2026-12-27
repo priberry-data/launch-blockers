@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Runs the installed deploy guard the way Claude Code runs a hook: the exact command written to
-# .claude/settings.json, through bash, with the hook JSON on stdin and CLAUDE_PROJECT_DIR set.
-# On Windows this runs in Git Bash, the shell Claude Code uses there, and it tries the project folder
-# both as Windows writes it (C:\...) and as Git Bash writes it (/c/...).
+# .claude/settings.json, started by scripts/run-hook.mjs, with the hook JSON on stdin and CLAUDE_PROJECT_DIR set.
+# A project's hook uses no shell, so it is the same on Windows with and without Git Bash.
 # Run from the repo root: bash test/guard-smoke.sh
 set -euo pipefail
 ROOT=$(pwd)
@@ -16,23 +15,16 @@ for s in leaky clean; do
   node "$ROOT/bin/launch-blockers.mjs" install "$(native "$work/$s")" >/dev/null
 done
 
-# The guard's entry in settings.json, exactly as install wrote it.
-hookcmd() {
-  node -e 'const s = require(process.argv[1]); const h = s.hooks.PreToolUse.flatMap((m) => m.hooks).find((h) => h.command.includes("/hooks/launch-blockers/guard.mjs")); if (!h) process.exit(1); process.stdout.write(h.command)' "$(native "$1/.claude/settings.json")"
-}
 # run <sample> <project dir as Claude Code passes it> <shell command the agent wants to run>
 run() {
-  local cmd json
-  cmd=$(hookcmd "$work/$1")
+  local json
   json=$(node -e 'process.stdout.write(JSON.stringify({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: process.argv[2] }, cwd: process.argv[1] }))' "$2" "$3")
-  printf '%s' "$json" | CLAUDE_PROJECT_DIR="$2" bash -c "$cmd"
+  printf '%s' "$json" | CLAUDE_PROJECT_DIR="$2" node "$ROOT/scripts/run-hook.mjs" "$(native "$work/$1/.claude/settings.json")"
 }
 decision() { node -e 'let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => { const o = s ? JSON.parse(s) : null; process.stdout.write(o ? o.hookSpecificOutput?.permissionDecision ?? "none" : "empty"); })'; }
 
-forms=("native" "posix")
-for form in "${forms[@]}"; do
-  if [ "$form" = native ]; then L=$(native "$work/leaky"); C=$(native "$work/clean"); else L="$work/leaky"; C="$work/clean"; fi
-  [ "$form" = posix ] && [ "$L" = "$(native "$work/leaky")" ] && continue # not Windows: one form is enough
+for form in native; do
+  L=$(native "$work/leaky"); C=$(native "$work/clean")
 
   out=$(run leaky "$L" "vercel --prod")
   [ "$(printf '%s' "$out" | decision)" = deny ] || fail "$form: vercel --prod on a leaky project wasn't refused: $out"
@@ -55,7 +47,7 @@ done
 
 # If node can't run, the command is held (exit 2), never let through.
 set +e
-printf '%s' '{"tool_name":"Bash","tool_input":{"command":"vercel --prod"}}' | PATH=/nonexistent CLAUDE_PROJECT_DIR="$(native "$work/leaky")" "$BASH" -c "$(hookcmd "$work/leaky")" 2>/dev/null
+printf '%s' '{"tool_name":"Bash","tool_input":{"command":"vercel --prod"}}' | HOOK_PATH=/nonexistent CLAUDE_PROJECT_DIR="$(native "$work/leaky")" node "$ROOT/scripts/run-hook.mjs" "$(native "$work/leaky/.claude/settings.json")" 2>/dev/null
 code=$?
 set -e
 [ "$code" = 2 ] || fail "with no node on PATH the guard exited $code, not 2"
@@ -65,18 +57,26 @@ echo "ok: held when node is missing"
 # plugin's hooks/ folder that has no node_modules near it (a plugin is fetched without them).
 mkdir -p "$work/plugin"
 cp -R "$ROOT/hooks" "$work/plugin/hooks"
-plugcmd=$(node -e 'process.stdout.write(require(process.argv[1]).hooks.PreToolUse[0].hooks[0].command)' "$(native "$ROOT/hooks/hooks.json")")
-for form in native posix; do
-  if [ "$form" = native ]; then P=$(native "$work/plugin"); L=$(native "$work/leaky"); else P="$work/plugin"; L="$work/leaky"; fi
-  [ "$form" = posix ] && [ "$P" = "$(native "$work/plugin")" ] && continue
+plug=$(native "$ROOT/hooks/hooks.json")
+for form in native; do
+  P=$(native "$work/plugin"); L=$(native "$work/leaky")
   json=$(node -e 'process.stdout.write(JSON.stringify({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "vercel --prod" }, cwd: process.argv[1] }))' "$L")
-  out=$(printf '%s' "$json" | (cd "$work" && CLAUDE_PLUGIN_ROOT="$P" CLAUDE_PROJECT_DIR="$L" bash -c "$plugcmd"))
+  out=$(printf '%s' "$json" | (cd "$work" && CLAUDE_PLUGIN_ROOT="$P" CLAUDE_PROJECT_DIR="$L" node "$(native "$ROOT/scripts/run-hook.mjs")" "$plug"))
   [ "$(printf '%s' "$out" | decision)" = deny ] || fail "plugin ($form): vercel --prod on a leaky project wasn't refused: $out"
   echo "ok: plugin guard ($form paths)"
 done
 set +e
-printf '%s' '{"tool_name":"Bash","tool_input":{"command":"vercel --prod"}}' | PATH=/nonexistent CLAUDE_PLUGIN_ROOT="$(native "$work/plugin")" "$BASH" -c "$plugcmd" 2>/dev/null
+printf '%s' '{"tool_name":"Bash","tool_input":{"command":"vercel --prod"}}' | HOOK_PATH=/nonexistent CLAUDE_PLUGIN_ROOT="$(native "$work/plugin")" node "$ROOT/scripts/run-hook.mjs" "$plug" 2>/dev/null
 code=$?
 set -e
 [ "$code" = 2 ] || fail "plugin: with no node on PATH the guard exited $code, not 2"
 echo "ok: plugin guard held when node is missing"
+
+# A global install, in a home folder of its own.
+mkdir -p "$work/home"
+HOME="$work/home" USERPROFILE="$(native "$work/home")" node "$ROOT/bin/launch-blockers.mjs" install --global >/dev/null
+L=$(native "$work/leaky")
+json=$(node -e 'process.stdout.write(JSON.stringify({ hook_event_name: "PreToolUse", tool_name: "PowerShell", tool_input: { command: "vercel.cmd --prod" }, cwd: process.argv[1] }))' "$L")
+out=$(printf '%s' "$json" | node "$ROOT/scripts/run-hook.mjs" "$(native "$work/home/.claude/settings.json")")
+[ "$(printf '%s' "$out" | decision)" = deny ] || fail "global: vercel --prod on a leaky project wasn't refused: $out"
+echo "ok: global guard"
