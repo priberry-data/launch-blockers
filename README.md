@@ -142,6 +142,8 @@ The guard carries its own copy of the check, so nothing is downloaded at deploy 
 
 Checked a finding yourself and it's fine (say, Row Level Security switched on in the dashboard)? Add its id and your reason to `.launch-blockers-ignore`. A line without a reason doesn't count. When a serious finding is ignored, you're asked before each deploy, with your reason shown. The skill tells your agent never to write that file itself.
 
+**On Windows (0.7.0):** the guard watches Claude Code's Bash tool, not its PowerShell tool yet. A deploy run through PowerShell isn't checked, so run `npx launch-blockers check` yourself first.
+
 Use `--global` to install for every project. The skill is also written to `.agents/skills`, which Codex, Cursor, Gemini CLI and Copilot read; the deploy guard is for Claude Code today. Tested on macOS, Linux and Windows, with Node 20 and 24, on every push.
 
 ## GitHub Action
