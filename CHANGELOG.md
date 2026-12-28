@@ -5,7 +5,7 @@
 - **The fix prompt for a Supabase table without Row Level Security could leave it open.** Old policies do nothing while Row Level Security is
   off, and start working when it is turned on, so one that lets everyone in keeps the table readable. The prompt now says to look at those
   first (Greenlit 0.6.10), and so does the playbook. Prompts that close a function to strangers now keep it for your own server. Prompts for open Firestore
-  rules now let people add their own documents. What is found and what blocks a launch are the same.
+  rules now let people add their own documents, and those for storage buckets close the open policies without stopping uploads. What is found and what blocks a launch are the same.
 
 ## 0.7.3
 
