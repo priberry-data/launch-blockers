@@ -172,7 +172,7 @@
         "doc": "https://supabase.com/docs/guides/api/api-keys"
       },
       "revoke": {
-        "where": "Settings > API Keys: new secret key, delete the leaked one (can't be undone). Legacy service_role: switch clients to a new secret key and publishable key, deactivate legacy keys, then JWT signing keys page > Migrate JWT secret > Rotate keys > revoke the legacy secret under Previously used",
+        "where": "Settings > API Keys: new secret key, delete the leaked one (can't be undone). Legacy service_role: switch your server to a new secret key and your app to a publishable key, change Edge Functions that read SUPABASE_SERVICE_ROLE_KEY or SUPABASE_ANON_KEY (they hold the legacy keys), deactivate legacy keys, then JWT signing keys page > Migrate JWT secret > Rotate keys > revoke the legacy secret under Previously used",
         "doc": "https://supabase.com/docs/guides/security/rotate-leaked-api-keys",
         "more": [
           "https://supabase.com/docs/guides/auth/signing-keys"
