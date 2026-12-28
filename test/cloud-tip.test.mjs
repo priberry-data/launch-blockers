@@ -75,9 +75,9 @@ test("cloud line: never in --json, whose bytes match launch-blockers 0.2.8 plus 
     assert.equal(now.notChecked.filter((n) => n.pattern === "agent-setup-home").length, 1);
     // 0.5.0 names Rolelock's question, only where there is a supabase folder.
     now.notChecked = now.notChecked.filter((n) => n.pattern !== "agent-setup-home" && n.pattern !== "raise-own-role");
-    // Greenlit 0.6.5 added one sentence to the prompt for a table without Row Level Security.
-    const parts = (JSON.stringify(now, null, 2) + "\n").split(" Don't let users change a row that holds their own role, plan, credits, balance or payments: only the server should write those.");
-    assert.equal(parts.length, 2, "the new sentence, once");
+    // Greenlit 0.6.5 and 0.6.9 each added one sentence to the prompt for a table without Row Level Security.
+    const parts = (JSON.stringify(now, null, 2) + "\n").split(" If a table then answers \\\"permission denied for table\\\", grant it only to the roles that need it, and never grant a private table to anon. Don't let users change a row that holds their own role, plan, credits, balance or payments: only the server should write those.");
+    assert.equal(parts.length, 2, "the new sentences, once");
     assert.equal(parts.join(""), before, "--json is byte for byte what 0.2.8 printed, apart from the 0.3.0 entry");
     assert.equal(json.status, human.status);
   }
