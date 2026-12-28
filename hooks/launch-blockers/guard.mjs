@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 import { classify } from "./classify.mjs";
 import { fromPowerShell } from "./powershell.mjs";
 
-const VERSION = "0.7.3";
+const VERSION = "0.7.4";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SERIOUS = new Set(["critical", "high"]);
 const CANT_PROMPT = new Set(["bypassPermissions", "dontAsk"]);

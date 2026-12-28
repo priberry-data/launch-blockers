@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.4
+
+- **The fix prompt for a Supabase table without Row Level Security could leave it open.** Old policies do nothing while Row Level Security is
+  off, and start working when it is turned on, so one that lets everyone in keeps the table readable. The prompt now says to look at those
+  first (Greenlit 0.6.10). What is found and what blocks a launch are the same.
+
 ## 0.7.3
 
 - **The rules file and the skill now send your agent to Rolelock 0.1.5.** They named 0.1.3. Rolelock 0.1.3 could say CLEAR on a project where Lovable's older migration files had not been read.
