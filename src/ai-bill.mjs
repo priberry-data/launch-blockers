@@ -11,7 +11,7 @@ import { analyze } from "./ai-bill/analyze.mjs";
 import { IS_AI } from "./ai-bill/calls.mjs";
 
 export const AI_BILL_LIMITS = Object.freeze({ maxFiles: 4000, maxFileBytes: 1e6, maxBytes: 24 * 1024 * 1024 });
-const MORE = "npx github:priberry-data/meterlock#v0.1.2 check .";
+const MORE = "npx github:priberry-data/meterlock#v0.1.3 check .";
 const CODE = /\.(m?[jt]sx?|cjs|cts|vue|svelte|astro)$|(^|\/)supabase\/config\.toml$/;
 // The folders Greenlit's folder reader and Meterlock's both leave out: packages, build output, tests, other checkouts.
 const SKIP = new Set(["node_modules", ".claude", "worktrees", "__tests__", "__mocks__", "__fixtures__", "fixtures", "e2e", "cypress", ".git", "dist", "build", "out", ".next", ".nuxt", ".svelte-kit", ".output", ".vercel", ".netlify", ".wrangler", "coverage", ".turbo", ".cache", "vendor", ".venv", "venv", ".expo", "ios", "android", "Pods"]);

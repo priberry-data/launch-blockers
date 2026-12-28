@@ -11,9 +11,9 @@ Follow these rules before you write or change any code in this project. If a req
 ### The database
 
 - Turn on row-level security on every table before launch. Every table that holds personal data (email, phone, address, birth date, messages, payments, health) gets policies scoped to its owner, such as `auth.uid() = user_id`. About 1 in 7 public Lovable apps with a database would leave personal data open to anyone: 44 of 322 ([study](https://priberry.com/research/lovable-open-tables/)).
-- Never write `USING (true)` on a table with private columns. A read policy covers every column in the row, so keep public fields (name, avatar) in their own table or in a view that selects only those columns.
+- Never write `USING (true)` on a table with private columns. A read policy covers every column in the row, so keep public fields (name, avatar) in their own table. A view doesn't help here: with `security_invoker` it follows the locked table's policies, and without it it skips them.
 - Never write `USING (true)` or `WITH CHECK (true)` for INSERT, UPDATE or DELETE. Only the row's owner, or a role you check on the server, may change a row.
-- Every UPDATE policy needs `WITH CHECK` as well as `USING`, so users can't change their own `role`, `is_admin`, `plan` or `user_id` column. Keep roles in a table users can't write to.
+- Every UPDATE policy needs `WITH CHECK` as well as `USING`, so users can't hand a row to someone else. Neither stops a user changing other columns in their own row, so keep `role`, `is_admin`, `plan` and `credits` in a table users can't write to, for INSERT as well as UPDATE.
 - A new table needs a grant as well as policies. Supabase no longer promises new tables any access by themselves ([its notice](https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically)), and without a grant the app answers "permission denied for table". In the migration that creates the table, turn on row-level security and add the policies first, then grant each role only what it needs, such as `grant select, insert on public.notes to authenticated`. Never answer that error with `grant all`, and never grant a private table to `anon`, even if the error's hint suggests it.
 - Never decide who someone is from `user_metadata` or `raw_user_meta_data` in a policy: users can edit it themselves.
 - Create views `WITH (security_invoker = true)`. A `SECURITY DEFINER` function must check `auth.uid()` itself and set `search_path`.
@@ -21,11 +21,11 @@ Follow these rules before you write or change any code in this project. If a req
 
 ### Keys and secrets
 
-- Never put a paid AI key (OpenAI, Gemini, Anthropic, OpenRouter, Groq, Mistral, ElevenLabs...) in browser code or in a `VITE_`, `NEXT_PUBLIC_` or `EXPO_PUBLIC_` variable. Call the AI from an edge function or server route that checks the user is signed in, and keep the key there. About 1 in 30 public Lovable apps would ship an AI key to every visitor: 37 of 1,167 ([study](https://priberry.com/research/lovable-ai-keys/)).
+- Never put a paid AI key (OpenAI, Gemini, Anthropic, OpenRouter, Groq, Mistral, ElevenLabs...) in browser code or in a `VITE_`, `NEXT_PUBLIC_` or `EXPO_PUBLIC_` variable. Call the AI from an edge function or server route that checks the user is signed in, and keep the key there. For a chat that visitors use without signing in, limit each address and the whole app per day instead. About 1 in 30 public Lovable apps would ship an AI key to every visitor: 37 of 1,167 ([study](https://priberry.com/research/lovable-ai-keys/)).
 - Never ship a Supabase `service_role` key or `sb_secret_` key to the client. Browser code uses only the anon or publishable key, and row-level security does the protecting.
 - Never check a password, admin code or invite code in browser code. Anyone can read it in the page source.
 - Never commit `.env` or any file with a secret in it. Put `.env` and `.env.*` in `.gitignore`, with `!.env.example` so you can commit an example file with empty values.
-- If a key was ever in browser code, a commit or a deployed build, treat it as leaked: revoke and replace it first, then fix the code. Steps per provider: [Key Panic](https://greenlit.priberry.com/blockers/key-panic/), or `npx launch-blockers panic <provider>`.
+- If a key was ever in browser code, a commit or a deployed build, treat it as leaked: make a new key for the server, revoke the old one the same day, then fix the code. Never move the leaked key to the server and keep using it. Steps per provider: [Key Panic](https://greenlit.priberry.com/blockers/key-panic/), or `npx launch-blockers panic <provider>`.
 
 ### Server code
 

@@ -1,6 +1,6 @@
 {
   "name": "launch-blockers",
-  "version": "0.7.4",
+  "version": "0.7.5",
   "description": "The documented ways AI-built apps leak their users' data, each backed by a public incident or the platform's own rule, with a fix prompt, an agent skill that checks your project, and a guard that stops the deploy when it finds one.",
   "type": "module",
   "bin": {
@@ -34,7 +34,7 @@
   },
   "dependencies": {
     "crumplelab": "0.5.6",
-    "greenlitlab": "0.6.10"
+    "greenlitlab": "0.6.11"
   },
   "license": "Apache-2.0",
   "keywords": [

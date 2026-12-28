@@ -76,7 +76,15 @@ test("cloud line: never in --json, whose bytes match launch-blockers 0.2.8 plus 
     // 0.5.0 names Rolelock's question, only where there is a supabase folder.
     now.notChecked = now.notChecked.filter((n) => n.pattern !== "agent-setup-home" && n.pattern !== "raise-own-role");
     // Greenlit 0.6.5, 0.6.9 and 0.6.10 each added a sentence to the prompt for a table without Row Level Security.
-    const parts = (JSON.stringify(now, null, 2) + "\n").replace(" Drop any old policy that lets everyone in.", "").split(" First list the policies the table already has: they start working once Row Level Security is on, so drop each one that lets in more people than it should. Keep any marked RESTRICTIVE: they only tighten access. If a table then answers \\\"permission denied for table\\\", grant it only to the roles that need it, and never grant a private table to anon. Don't let users change a row that holds their own role, plan, credits, balance or payments, or add one that sets them: only the server should write those.");
+    // Greenlit 0.6.11 changed the order for a leaked key, and who may call the function that holds it.
+    const reworded = [["make a new one for your backend, then revoke this one straight away. What uses it stops until the change below is published.", "revoke it and make a new one."], [" (or, if visitors need it without signing in, limits how often it can be called)", ""]];
+    // 0.7.5 rewrote the prompt for a table about people that everyone can read.
+    const open = now.blocking.find((f) => f.id === "lb:public-read:messages");
+    assert.match(open.prompt, /drops every policy that lets everyone read it.*fill it in for the rows that already exist.*contact form, keep that working/);
+    open.prompt = JSON.parse(before).blocking.find((f) => f.id === open.id).prompt;
+    const text = JSON.stringify(now, null, 2) + "\n";
+    for (const [is] of reworded) assert.equal(text.split(is).length, 2, is);
+    const parts = reworded.reduce((t, [is, was]) => t.replace(is, was), text).replace(" Drop any old policy that lets everyone in.", "").split(" First list the policies the table already has: they start working once Row Level Security is on, so drop each one that lets in more people than it should. Keep any marked RESTRICTIVE: they only tighten access. If a table then answers \\\"permission denied for table\\\", grant it only to the roles that need it, and never grant a private table to anon. Don't let users change a row that holds their own role, plan, credits, balance or payments, or add one that sets them: only the server should write those.");
     assert.equal(parts.length, 2, "the new sentences, once");
     assert.equal(parts.join(""), before, "--json is byte for byte what 0.2.8 printed, apart from the 0.3.0 entry");
     assert.equal(json.status, human.status);

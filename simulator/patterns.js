@@ -5,7 +5,7 @@ window.PATTERNS = {
   "title": "Database tables with no Row Level Security",
   "severity": "critical",
   "why": "Supabase apps ship a public key in the browser on purpose. Row Level Security is the only thing that stops that key reading every row. Without it, anyone can read (and often change) the whole table.",
-  "fix": "Go through every table in my Supabase database. For each one that doesn't have Row Level Security enabled, first list the policies it already has: they start working once Row Level Security is on, so drop each one that lets in more people than it should. Then write a new migration that enables it and adds policies so a signed-in user reaches only their own rows (auth.uid() = the owner column; add one if needed). If a table is meant to be public, say which and make it read-only. Don't let users change a row that holds their own role, plan, credits, balance or payments: only the server should write those. Don't edit old migrations. Show me the SQL before running anything.",
+  "fix": "Go through every table in my Supabase database. For each one that doesn't have Row Level Security enabled, first list the policies it already has: they start working once Row Level Security is on, so drop each one that lets in more people than it should. Then write a new migration that enables it and adds policies so a signed-in user reaches only their own rows (auth.uid() = the owner column). If you have to add that column, fill it in for the rows that already exist, or tell me which rows have no owner: nobody sees those afterwards. If a table is meant to be public, say which and make it read-only. If visitors add rows without signing in, such as a contact form, keep that working. Don't let users change a row that holds their own role, plan, credits, balance or payments: only the server should write those. Don't edit old migrations. Show me the SQL before running anything.",
   "anchor": "https://github.com/priberry-data/launch-blockers/blob/main/PLAYBOOK.md#1-no-rls",
   "incidents": [
    {
@@ -137,7 +137,7 @@ window.PATTERNS = {
   "title": "A paid API key (OpenAI, Gemini, Stripe...) shipped in the browser code",
   "severity": "critical",
   "why": "Everything the browser runs, every visitor can read. A key there can be copied and used on your bill.",
-  "fix": "Find every API key or secret my frontend code uses (anything with a VITE_, NEXT_PUBLIC_, REACT_APP_ or EXPO_PUBLIC_ prefix, and anything pasted directly into code). Don't show me the values. First, list the keys I must revoke and replace right now, and where to do it for each, because they've already been public: moving the code doesn't make a leaked key safe again. Then move each call that needs a secret into a backend function (a Supabase Edge Function or a server route) that checks the user is signed in, read the new key there from a secret, and confirm no key appears in the built frontend (dist/ or build/).",
+  "fix": "Find every API key or secret my frontend code uses (anything with a VITE_, NEXT_PUBLIC_, REACT_APP_ or EXPO_PUBLIC_ prefix, and anything pasted directly into code). Don't show me the values. Leave out keys that are meant for the browser, such as Supabase's publishable or anon key, Stripe's pk_ key and Firebase's web key, and tell me which those are. For the rest, first list where to make a new key and revoke the old one today, because they've already been public: moving the code doesn't make a leaked key safe again. Then move each call that needs a secret into a backend function (a Supabase Edge Function or a server route) that reads the new key from a secret and checks the user is signed in, or, if visitors use it without signing in, limits how often it can be called, and confirm no key appears in the built frontend (dist/ or build/).",
   "anchor": "https://github.com/priberry-data/launch-blockers/blob/main/PLAYBOOK.md#5-secret-in-frontend",
   "incidents": [
    {
@@ -186,7 +186,7 @@ window.PATTERNS = {
   "title": "The Supabase service_role (secret) key in the browser",
   "severity": "critical",
   "why": "The service_role key skips every Row Level Security rule. In the browser, it's the master key to the whole database.",
-  "fix": "Check whether my Supabase service_role or secret key is used anywhere in frontend code or has a public prefix. Don't show me the value. If it is, first tell me to rotate the key in the Supabase dashboard now, before anything else: it's been public, and whoever has it can read and change the whole database until it's replaced. Then remove it from the frontend, use the publishable (anon) key there instead, move anything that truly needs admin rights into an Edge Function that checks who's calling, and confirm the key no longer appears in the built frontend.",
+  "fix": "Check whether my Supabase service_role or secret key is used anywhere in frontend code or has a public prefix. Don't show me the value. If it is, it's been public, and whoever has it can read and change the whole database until it's switched off. Tell me to make a new secret key and a publishable key in Supabase today (Settings > API Keys). Then remove the old one from the frontend, use the new publishable key (sb_publishable_...) there instead, and make every function that reads SUPABASE_SERVICE_ROLE_KEY or SUPABASE_ANON_KEY use the new keys. Once that is live, remind me to disable the legacy keys, which turns the old anon key off too, and to revoke the legacy JWT secret (steps: https://greenlit.priberry.com/blockers/key-panic/#supabase). If someone is using the key now, I should do that first and accept that the app is down. Also move anything that truly needs admin rights into an Edge Function that checks who's calling, and confirm the key no longer appears in the built frontend.",
   "anchor": "https://github.com/priberry-data/launch-blockers/blob/main/PLAYBOOK.md#6-service-role-in-frontend",
   "incidents": [],
   "source": {
@@ -202,7 +202,7 @@ window.PATTERNS = {
   "title": "The .env file committed to git",
   "severity": "high",
   "why": "Everyone with the repository has the keys, now and forever: deleting the file later doesn't remove it from history. If the repo is public, the world has them.",
-  "fix": "Check whether any .env file or hardcoded key is tracked by git. Don't show me the values. If so, first list every key that was exposed and where to revoke and replace each one, and tell me to do that now: removing the file doesn't remove it from git history. Then remove it from version control without deleting my local copy (git rm --cached), add it to .gitignore, and create an .env.example with names only.",
+  "fix": "Check whether any .env file or hardcoded key is tracked by git. Don't show me the values. If so, first list every key that was exposed and where to revoke and replace each one, and tell me to do that now: removing the file doesn't remove it from git history. List the names my build or server needs and wait until I say each new value is set in my host's settings, or the next build breaks. Then remove it from version control without deleting my local copy (git rm --cached), add it to .gitignore, and create an .env.example with names only.",
   "anchor": "https://github.com/priberry-data/launch-blockers/blob/main/PLAYBOOK.md#7-env-committed",
   "incidents": [
    {
@@ -300,7 +300,7 @@ window.PATTERNS = {
   "title": "A private app that still lets anyone sign up",
   "severity": "high",
   "why": "\"Behind a login\" means nothing if anyone can create a login. That's all an attacker needs to see what members see.",
-  "fix": "Tell me whether my app is meant to let anyone sign up. If not, switch off public sign-up in the auth provider settings (not just by hiding the page), allow only invited emails or my company's domain, and make sure new accounts get no data access until approved. Tell me exactly which setting to change in the dashboard.",
+  "fix": "Tell me whether my app is meant to let anyone sign up. If not, switch off public sign-up in the auth provider settings (not just by hiding the page), allow only invited emails or my company's domain, and make sure new accounts get no data access until approved. People may already have signed up, so tell me how to list the accounts that exist and remove the ones I don't know. Tell me exactly which setting to change in the dashboard.",
   "anchor": "https://github.com/priberry-data/launch-blockers/blob/main/PLAYBOOK.md#12-open-signup-private-app",
   "incidents": [
    {
@@ -408,7 +408,7 @@ window.PATTERNS = {
   "title": "The secret that signs logins is written into the code",
   "severity": "high",
   "why": "Whoever knows the secret that signs login tokens can make a valid token for any user, including an admin. A value in the code is known to everyone who has ever seen the code, and AI models reuse the same few values.",
-  "fix": "Find every secret that signs logins, sessions or cookies in my project (JWT_SECRET, SESSION_SECRET, SECRET_KEY, NEXTAUTH_SECRET and similar). Don't show me the values. Make each one come only from an environment variable, make the app refuse to start if it is missing (no fallback value), and tell me how to generate a long random one. Then remind me that changing it signs everyone out.",
+  "fix": "Find every secret that signs logins, sessions or cookies in my project (JWT_SECRET, SESSION_SECRET, SECRET_KEY, NEXTAUTH_SECRET and similar). Don't show me the values. Tell me how to generate a long random value, and to set a new one in production, previews and on my own computer first: a value that was in the code can't be used again, and the app won't start without one. Then make each one come only from an environment variable and make the app refuse to start if it is missing (no fallback value). Then remind me that changing it signs everyone out.",
   "anchor": "https://github.com/priberry-data/launch-blockers/blob/main/PLAYBOOK.md#16-hardcoded-auth-secret",
   "incidents": [
    {
@@ -465,7 +465,7 @@ window.PATTERNS = {
   "title": "A profiles table anyone can read, contact details and all",
   "severity": "high",
   "why": "A read policy covers every column in the row, not just the ones the app shows. With using (true), anyone holding the app's public key can ask for every user's email, phone number or birth date. Limited to signed-in users it is still open to anyone who signs up.",
-  "fix": "Find every Row Level Security policy in my database that lets anyone, or any signed-in user, read every row of a table that holds email addresses, phone numbers, birth dates, home addresses or ID numbers. For each, first tell me whether those are people's personal details or a business's public details (a shop's address and phone, a job's application email), and change nothing for the business ones. For people's details, write a new migration that limits reads to the row's owner (auth.uid() = id). If the app must show other users' public fields, such as a display name or avatar, keep only those columns in a public view or table and lock the base table to its owner. A view must be created with security_invoker = true, which makes it follow the base table's locked rule, so if other users' names must still show, use a separate public table with only those columns, kept in step by a trigger. Don't edit old migrations. Show me the SQL.",
+  "fix": "Find every Row Level Security policy in my database that lets anyone, or any signed-in user, read every row of a table that holds email addresses, phone numbers, birth dates, home addresses or ID numbers. For each, first tell me whether those are people's personal details or a business's public details (a shop's address and phone, a job's application email), and change nothing for the business ones. For people's details, write a new migration that drops every policy that lets others read the table and limits reads to the row's owner (auth.uid() = id, or the table's owner column). If the app must show other users' public fields, such as a display name or avatar, keep only those columns in a public view or table and lock the base table to its owner. A view must be created with security_invoker = true, which makes it follow the base table's locked rule, so if other users' names must still show, use a separate public table with only those columns, filled now with the rows that already exist and kept in step by a trigger (security definer, with search_path set to ''). Don't edit old migrations. Show me the SQL.",
   "anchor": "https://github.com/priberry-data/launch-blockers/blob/main/PLAYBOOK.md#19-open-profile",
   "incidents": [
    {

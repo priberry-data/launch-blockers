@@ -62,7 +62,7 @@ test("BLOCKED fails the step, listing each blocker with file:line and its fix", 
   assert.match(s.markdown, /3 things to fix before you launch/);
   for (const where of ["`src/ai.ts:1`", "`supabase/migrations/20260101_init.sql:1`", "`supabase/migrations/20260101_init.sql:4`"]) assert.ok(s.markdown.includes(where), where);
   assert.ok(s.markdown.includes(escapeText("Rename it without the public prefix and use it only in backend code.")));
-  assert.ok(s.markdown.includes(escapeText("revoke it and make a new one.")), "the rotate-first step is shown");
+  assert.ok(s.markdown.includes(escapeText("make a new one for your backend, then revoke this one straight away.")), "the rotate-first step is shown");
   assert.match(s.markdown, /npx launch-blockers@0\.2\.10 check/);
 });
 

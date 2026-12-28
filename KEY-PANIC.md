@@ -68,7 +68,7 @@ the browser never sees the key
 Paste this into Lovable, Bolt, Cursor or Claude Code:
 
 ```text
-My app calls an API from the browser with a secret key. Move every call that uses it into a server-side function (a Supabase Edge Function, a Vercel or Netlify function, a Cloudflare Worker, or my backend). Keep the key in that function's secret environment settings, with no VITE_ or NEXT_PUBLIC_ prefix. The browser calls my function, never the provider. Only signed-in users may call it, and limit how often each user can. Then list every place the old key name still appears.
+My app calls an API from the browser with a secret key. Move every call that uses it into a server-side function (a Supabase Edge Function, a Vercel or Netlify function, a Cloudflare Worker, or my backend). Keep the key in that function's secret environment settings, with no VITE_ or NEXT_PUBLIC_ prefix. The browser calls my function, never the provider. Only signed-in users may call it, and limit how often each user can. If visitors who aren't signed in need it (a public chat, a contact form), limit each address and the whole app per day instead. Then list every place the old key name still appears.
 ```
 
 A server function anyone can call is the next leak. [Pattern 8](PLAYBOOK.md#8-unauthenticated-function) covers it.
@@ -81,18 +81,18 @@ Put the new key in your host's secret settings, not in a `.env` file in git. Bui
 <a id="confirm"></a>
 ### 5. Confirm the key is gone.
 
-**From the build.** Search your build folder for the variable name and for a distinctive chunk of the old key: about 12 characters from the middle, not the prefix every key shares. Never paste the whole key into a command.
+**From the build.** Build first, so you search the new files. Then search your build folder for the variable name and for a distinctive chunk of the old key: about 12 characters from the middle, not the prefix every key shares. Never paste the whole key into a command.
 
 ```sh
-grep -rn "A_UNIQUE_CHUNK" dist build out .next/static 2>/dev/null
+grep -rl "A_UNIQUE_CHUNK" dist build out .next/static 2>/dev/null
 ```
 
-Soon, `npx launch-blockers check` will scan `dist`, `build`, `out` and `.next/static` for you. Until then, use `grep`.
+It prints only the names of files that still hold the key. No output means none do.
 
 **From git history.** GitHub secret scanning reads your whole history on every branch, and it's free on public repositories. [About secret scanning](https://docs.github.com/en/code-security/secret-scanning/introduction/about-secret-scanning). To find the commits yourself:
 
 ```sh
-git log -p -S "A_UNIQUE_CHUNK" --all
+git log --oneline -S "A_UNIQUE_CHUNK" --all
 ```
 
 Rewriting history doesn't un-leak a key. GitHub says copies stay in other people's clones and in forks, and that the first step is to revoke. [GitHub: removing sensitive data](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository). That's why step 1 is first.
@@ -172,7 +172,7 @@ Find yours. Providers marked *public key* also have a key that's meant to sit in
 
 > **Public key:** The publishable key and the legacy `anon` key are meant to be public. They reach only what Row Level Security allows. Secret keys and `service_role` are not.
 
-- **Revoke:** Create a new secret key in Settings › API Keys, then delete the leaked secret key. Deleting can't be undone. For a leaked legacy `service_role` key: switch clients to a new secret key and a publishable key, then deactivate the legacy keys. Then, on the JWT signing keys page, click Migrate JWT secret, then Rotate keys, and revoke the legacy secret under Previously used. [rotating leaked keys](https://supabase.com/docs/guides/security/rotate-leaked-api-keys) · [JWT signing keys](https://supabase.com/docs/guides/auth/signing-keys)
+- **Revoke:** Create a new secret key in Settings › API Keys, then delete the leaked secret key. Deleting can't be undone. For a leaked legacy `service_role` key: switch your server to a new secret key and your app to a publishable key, then deactivate the legacy keys. Edge Functions that read `SUPABASE_SERVICE_ROLE_KEY` or `SUPABASE_ANON_KEY` hold the legacy keys, so change those too. Then, on the JWT signing keys page, click Migrate JWT secret, then Rotate keys, and revoke the legacy secret under Previously used. [rotating leaked keys](https://supabase.com/docs/guides/security/rotate-leaked-api-keys) · [JWT signing keys](https://supabase.com/docs/guides/auth/signing-keys)
 - **Usage:** Logs in the dashboard, filtered to API Gateway requests. Retention depends on your plan: 1 day on Free, 7 on Pro. [Supabase logs](https://supabase.com/docs/guides/telemetry/logs)
 - **Watch out:** Supabase's order switches clients first. If someone is using the leaked key now, it says to retire it right away, even though parts of your app stop working. Deactivating the legacy keys turns off `anon` and `service_role` together. Don't re-enable them for a missed client; that brings the leaked key back. Revoking the legacy JWT secret right away signs out everyone who's signed in. To avoid that, wait at least 1 hour 15 minutes after Rotate keys (with 1-hour sessions), so current sessions expire. [rotating leaked keys](https://supabase.com/docs/guides/security/rotate-leaked-api-keys) · [JWT signing keys](https://supabase.com/docs/guides/auth/signing-keys)
 

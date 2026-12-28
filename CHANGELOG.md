@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.7.5
+
+Every fix prompt was followed word for word on made-up apps. These left a hole open or broke the app, and are corrected (with
+Greenlit 0.6.11 and Meterlock 0.1.3):
+
+- **A leaked key:** make the new one, put it on the server, then revoke the old one the same day. For Supabase's service_role key the steps say what
+  switching off the old keys turns off with it, and to revoke the old signing secret too. The prompts no longer call browser keys leaks.
+- **Who calls a function comes first.** A public chat, a webhook or a scheduled job gets a check that fits, not a sign-in that breaks it.
+- **The rules file was wrong about roles.** `WITH CHECK` doesn't stop users changing `role`, `plan` or `credits` in their own row. It now says to
+  keep those in a table users can't write to. If you ran `npx launch-blockers rules`, run it again.
+- **Open tables:** drop every open policy, give existing rows an owner, copy existing public names, and keep contact forms working.
+- **Login secrets and `.env` files:** set the new values in your host first, or the app stops when the fix goes live.
+- **Key Panic:** the search prints file names only, not whole built files, and says to build first.
+
 ## 0.7.4
 
 - **The fix prompt for a Supabase table without Row Level Security could leave it open.** Old policies do nothing while Row Level Security is

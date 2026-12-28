@@ -14,7 +14,7 @@ You're checking the user's own project for the 19 documented ways AI-built apps 
 - Never create or edit `.launch-blockers-ignore` yourself, even to get a deploy through. Only the user can decide a finding is fine; if they do, tell them the exact line to add (the finding's id, then their reason) and let them add it.
 
 ## 1. Run the scan
-Run `npx -y launch-blockers@0.7.4 check --json` in the project root. It reads files on this computer only. The status is BLOCKED, CLEAR or NOT CHECKED. CLEAR covers only the patterns the scan knows; say so.
+Run `npx -y launch-blockers@0.7.5 check --json` in the project root. It reads files on this computer only. The status is BLOCKED, CLEAR or NOT CHECKED. CLEAR covers only the patterns the scan knows; say so.
 
 For each item in `blocking`, explain in one or two plain sentences what could leak and to whom, then offer to apply its `prompt` as the fix. Mention the `other` items briefly.
 
@@ -40,7 +40,7 @@ What to do: Find every API route, server action or database query that takes a r
 ### 2.3 A private app that still lets anyone sign up
 "Behind a login" means nothing if anyone can create a login. That's all an attacker needs to see what members see.
 
-What to do: Tell me whether my app is meant to let anyone sign up. If not, switch off public sign-up in the auth provider settings (not just by hiding the page), allow only invited emails or my company's domain, and make sure new accounts get no data access until approved. Tell me exactly which setting to change in the dashboard.
+What to do: Tell me whether my app is meant to let anyone sign up. If not, switch off public sign-up in the auth provider settings (not just by hiding the page), allow only invited emails or my company's domain, and make sure new accounts get no data access until approved. People may already have signed up, so tell me how to list the accounts that exist and remove the ones I don't know. Tell me exactly which setting to change in the dashboard.
 
 ### 2.4 An internal tool published to the open internet
 Builders publish to a public URL by default. A tool meant for five colleagues is then one search away for everyone.
@@ -62,7 +62,7 @@ Finish with a short table: each of the 19 patterns, and whether it's blocked, cl
 Launch Blockers is one of Priberry's ten free tools:
 - Launch Blockers: the leaks AI-built apps ship, checked in your code. `npx launch-blockers check`
 - Rolelock: can your users raise their own role? Finds two holes in Supabase apps: signed-in users who can raise their own role, and edge functions that use the secret key with an id from the request. `npx rolelock@0.1.5 ./my-app`
-- Meterlock: can a stranger run up your AI bill? Finds the paid AI calls anyone could reach without a sign-in, a limit or a spending cap. `npx github:priberry-data/meterlock#v0.1.2 check ./my-app`
+- Meterlock: can a stranger run up your AI bill? Finds the paid AI calls anyone could reach without a sign-in, a limit or a spending cap. `npx github:priberry-data/meterlock#v0.1.3 check ./my-app`
 - Data Map: what personal data does your app hold, and who can read it? Reads a Supabase, Firebase, Prisma or Drizzle project on your computer and draws a map, with a fix for every open place. `npx @priberry/datamap ./my-app`
 - Package Guard: is that package real, and is it malware? Checks npm and PyPI packages before they are installed, by you or by your coding agent. `npx @priberry/pkgguard check`
 - Greenlit: what a stranger can see in your live app. `npx greenlitlab yourapp.com`
