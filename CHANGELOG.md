@@ -5,6 +5,9 @@
 - **The rules file and the skill now send your agent to Rolelock 0.1.5.** They named 0.1.3. Rolelock 0.1.3 could say CLEAR on a project where Lovable's older migration files had not been read.
   Run `npx launch-blockers rules` or `npx launch-blockers install` again, whichever you used, to get the new text.
 - The scanners inside are Greenlit 0.6.8 and Crumple 0.5.4. The check gave the same answer as 0.7.2 on all 201 public apps we compared.
+- **The 1-in-5 File has a rule about new Supabase tables.** Supabase no longer promises a new table any access by itself. The rule
+  tells your AI to grant each role only what it needs, and never to answer "permission denied for table" by opening a private table
+  to everyone. Run `npx launch-blockers rules` again to get it.
 
 ## 0.7.2
 
