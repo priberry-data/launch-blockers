@@ -566,6 +566,80 @@ const sdkGate = (want) => ({
 const SDK_USER = sdkGate("user");
 const SDK_SECRET = sdkGate("secret");
 
+// A function that sends a secret back to its caller: Response.json({ key: Deno.env.get("OPENAI_API_KEY") }). AI builders
+// write these ("get-openai-key") so the page can call the provider itself; everyone who opens the app gets the key.
+// Only names that are certainly secret count (map, push and other browser keys are meant to be sent), and only the value
+// itself: not !!key, key.length, or a key handed to another call inside the answer.
+const SENT_SECRET = new RegExp(`(?:SERVICE_ROLE|SUPABASE_SECRET|SECRET_ACCESS)_KEYS?$|(?:^|_)SECRET(?:_KEY|_TOKEN)?$|PRIVATE_KEY$|SERVICE_ACCOUNT|PASSWORD$|(?:DATABASE|DB|POSTGRES|REDIS)_URL$|MONGODB_URI$|(?:^|_)(?:${PAID})(?:_|$)[A-Z0-9_]*(?:KEY|TOKEN)$|^(?:${PAID})_?(?:API)?_?KEY$`);
+const SENT_ON_PURPOSE = /PUBLISHABLE|_PK(?:_|$)|PUBLIC|ANON|CLIENT_ID|SITE_KEY|APP_ID|PROJECT_ID|MEASUREMENT|STOREFRONT|MAPS?(?:_|$)|MAPBOX|SEARCH_(?:ONLY|KEY)|VAPID_KEY|TEMP|EPHEMERAL|SHORT_LIVED/;
+const isSentSecret = (n) => SENT_SECRET.test(n) && !SENT_ON_PURPOSE.test(n);
+const ENV_READ = "(?:Deno\\s*\\.\\s*env\\s*\\.\\s*get\\(\\s*[\"'`]([A-Z0-9_]{3,80})[\"'`]\\s*\\)|(?:process|import\\.meta|Bun|c|ctx|context)\\s*\\.\\s*env\\s*(?:\\.\\s*([A-Z0-9_]{3,80})\\b|\\[\\s*[\"'`]([A-Z0-9_]{3,80})[\"'`]\\s*\\])|(?<![\\w.$])env\\s*\\.\\s*([A-Z0-9_]{3,80})\\b)";
+const ANSWER_CALL = /\bnew\s+Response\s*\(|\b(?:Next)?Response\s*\.\s*json\s*\(|\b(?:res|response|reply)\s*(?:\.\s*status\s*\(\s*\d{3}\s*\)\s*)?\.\s*(?:json|send|end)\s*\(|\bc\s*\.\s*(?:json|text|body)\s*\(|(?<![\w.$])json\s*\(/g;
+const MAX_ANSWERS = 300, MAX_ANSWER = 3000; // answers read in one file, and characters read of each
+export function returnedSecret(code) {
+  if (!/\benv\b/.test(code)) return null;
+  const vars = new Map(); // variable -> env name, when the file declares that variable once
+  for (const m of code.matchAll(new RegExp(`\\b(?:const|let|var)\\s+([A-Za-z_$][\\w$]{0,60})\\s*(?::\\s*[\\w |]{1,40})?=\\s*(?:JSON\\.parse\\(\\s*)?${ENV_READ}`, "g"))) {
+    const env = m[2] ?? m[3] ?? m[4] ?? m[5];
+    // What follows must leave the value as it is: nothing, "!", a cast or an empty default.
+    if (isSentSecret(env) && /^\s*\)?\s*(?:!|as\s+string\b)?\s*(?:(?:\?\?|\|\|)\s*["'`]{2})?\s*(?:\)?\s*(?:;|,|\n|$))/.test(code.slice(m.index + m[0].length, m.index + m[0].length + 60))) vars.set(m[1], vars.has(m[1]) ? null : env);
+  }
+  for (const m of code.matchAll(/\b(?:const|let|var)\s*\{([^{}]{1,600})\}\s*=\s*(?:process|c|ctx|context)\s*\.\s*env\b/g))
+    for (const part of m[1].split(",")) {
+      const p = part.match(/^\s*([A-Z0-9_]{3,80})\s*(?::\s*([A-Za-z_$][\w$]*)\s*)?$/);
+      if (p && isSentSecret(p[1])) vars.set(p[2] ?? p[1], vars.has(p[2] ?? p[1]) ? null : p[1]);
+    }
+  // The same name declared twice, or as a callback's parameter, may be something else where it is sent.
+  for (const [v, env] of vars) {
+    const id = v.replace(/\$/g, "\\$");
+    const declared = [...code.matchAll(new RegExp(`\\b(?:const|let|var)\\s+${id}(?![\\w$])`, "g"))].length;
+    if (!env || declared > 1 || new RegExp(`(?<![\\w$.])${id}\\s*(?:,\\s*\\w+\\s*)?\\)?\\s*=>`).test(code)) vars.delete(v);
+  }
+  let answers = 0;
+  for (const m of code.matchAll(ANSWER_CALL)) {
+    if (++answers > MAX_ANSWERS) return null;
+    const from = m.index + m[0].length;
+    const end = Math.min(code.length, from + MAX_ANSWER);
+    // Every place in the answer that isn't inside another call (JSON.stringify aside) or a quoted string.
+    const calls = [];
+    let quote = null, open = "";
+    for (let k = from; k < end; k++) {
+      const c = code[k];
+      if (quote) {
+        if (c === "\\") { open += "  "; k++; continue; }
+        if (c === quote || c === "\n") quote = null;
+        open += " ";
+        continue;
+      }
+      if (c === '"' || c === "'") {
+        // The name in env.get("NAME") and env["NAME"] is kept.
+        const name = /^["']([A-Z0-9_]{3,80})["']/.exec(code.slice(k, k + 84));
+        if (name && /env\s*(?:\.\s*get\s*\(|\[)\s*$/.test(code.slice(Math.max(0, k - 24), k))) {
+          open += name[0];
+          k += name[0].length - 1;
+          continue;
+        }
+        quote = c;
+        open += " ";
+        continue;
+      }
+      if (c === "(") calls.push(/(?:JSON\s*\.\s*stringify|\benv\s*\.\s*get|[({[,:?=]|^)\s*$/.test(code.slice(Math.max(0, k - 24), k)));
+      else if (c === ")" && !calls.length) break;
+      open += calls.every(Boolean) ? c : " ";
+      if (c === ")") calls.pop();
+    }
+    const whole = (at, len) => /(?:^|[:,{([?]|\$\{|=>|\|\||\?\?)\s*$/.test(open.slice(Math.max(0, at - 12), at)) && /^\s*!?\s*(?:$|[,})\]]|(?:\?\?|\|\|)\s)/.test(open.slice(at + len, at + len + 12));
+    for (const x of open.matchAll(new RegExp(ENV_READ, "g"))) {
+      const env = x[1] ?? x[2] ?? x[3] ?? x[4];
+      if (isSentSecret(env) && whole(x.index, x[0].length)) return { name: env, index: m.index };
+    }
+    for (const [v, env] of vars)
+      for (const x of open.matchAll(new RegExp(`(?<![\\w$.])${v.replace(/\$/g, "\\$")}(?![\\w$])`, "g")))
+        if (whole(x.index, v.length)) return { name: env, index: m.index };
+  }
+  return null;
+}
+
 // "Each user reaches their own rows" is the wrong lock for a row the user must not edit: it would let them promote or pay themselves.
 // Since 2026 Supabase gives a new table no grants by itself (new projects first, then all: supabase.com/changelog/45329),
 // but files can't show which default a project has. So the finding stays as it is, and says so when the table is new and
@@ -992,6 +1066,16 @@ function scanPass(input, opts, doPass) {
         if (uses.length < 50) uses.push({ at: `${name}:${lineAt(m.index)}`, does: m[2] });
         pageUse.set(ident(m[1]), uses);
       }
+    // A function that hands a secret to whoever calls it. One that asks its caller for a secret first is left alone.
+    if (!sample && /\.(js|jsx|ts|tsx|mjs|cjs)$/.test(name)) {
+      const sent = returnedSecret(code);
+      if (sent && !COMPARES_SECRET.test(code) && !SIGNATURE.test(code)) {
+        const line = lineAt(sent.index), signedIn = CHECKS_USER.test(code), db = /SERVICE_ROLE|SUPABASE_SECRET/.test(sent.name);
+        const who = signedIn ? "Everyone who can sign in" : "Anyone who finds its address";
+        const severity = signedIn ? (/\badmin\b|is_?admin/i.test(code) ? "medium" : "high") : "critical";
+        add({ id: `scan:key-returned:${name}`, severity, where: `${name}:${line}`, title: `A server function sends the secret ${sent.name} to its caller`, why: `The key is kept on the server, but this function answers with it. ${who} can call the function and take the key${db ? ", which skips every Row Level Security rule" : ""}. It never shows up in the app's own code, so it looks safe.`, fix: "Do the work that needs the key inside the function and send back only the result.", first: db ? `If this has been deployed, treat the key as public. Change the function first, or it hands out the new key too. ${SERVICE_ROLE_STEPS}` : "If this has been deployed, treat the key as public. Once the function no longer sends it, make a new key, put it on the server, then revoke the old one the same day. In the other order, the function hands out the new key too.", prompt: `${name} line ${line} sends the secret ${sent.name} back to whoever calls it. Don't show me the value. First find every place in my app that calls this function and what it does with the key. Then move that work into a server function: it checks that the caller is signed in and allowed, uses the key itself, limits how often one person can call it, and sends back only the result. Change the app to use it, and remove the answer that contains the key. If the browser has to talk to the provider directly (live voice, for example), use the provider's short-lived tokens instead, made for one signed-in person. If only my own servers need this function, tell me before changing anything. Once that is live, remind me to replace the key: new key on the server first, then revoke the old one.` });
+      }
+    }
     // The service_role key used in browser code, by name.
     const SR_USE = /\benv(?:\.|\[\s*["'])[A-Z0-9_]*(?:SERVICE_ROLE|SUPABASE_SECRET|SB_SECRET)[A-Z0-9_]*|\b[A-Z0-9_]*(?:SERVICE_ROLE|SUPABASE_SECRET|SB_SECRET)_KEYS?\b(?!["'`]\s*[,\]])/;
     if (client && SR_USE.test(code) && /\bcreateClient\s*\(/.test(code)) {

@@ -105,9 +105,9 @@ Every pattern below is tied to a dated public incident or study, or to the platf
 <a id="5-secret-in-frontend"></a>
 ## 5. A paid API key (OpenAI, Gemini, Stripe...) shipped in the browser code
 
-**Severity:** critical · **Where:** Vite, Next.js, Lovable, Bolt, v0, Expo · **Detection:** found by `launch-blockers check` (Found by name (VITE_, NEXT_PUBLIC_, EXPO_PUBLIC_... in front of a secret or a paid service's key), by shape (sk_live_, sk-proj-, sk-ant-, AKIA, ghp_ and other known key formats written into code, reported without the value), and by dangerouslyAllowBrowser: true. A Google AIza key is high in browser code of a project that uses Gemini, low otherwise.)
+**Severity:** critical · **Where:** Vite, Next.js, Lovable, Bolt, v0, Expo · **Detection:** found by `launch-blockers check` (Found by name (VITE_, NEXT_PUBLIC_, EXPO_PUBLIC_... in front of a secret or a paid service's key), by shape (sk_live_, sk-proj-, sk-ant-, AKIA, ghp_ and other known key formats written into code, reported without the value), by dangerouslyAllowBrowser: true, and by a server function that sends the key back to its caller. A Google AIza key is high in browser code of a project that uses Gemini, low otherwise.)
 
-**What it looks like:** VITE_OPENAI_API_KEY, NEXT_PUBLIC_STRIPE_SECRET_KEY, a key pasted into a fetch() call in a component, or new OpenAI({ dangerouslyAllowBrowser: true }).
+**What it looks like:** VITE_OPENAI_API_KEY, NEXT_PUBLIC_STRIPE_SECRET_KEY, a key pasted into a fetch() call in a component, new OpenAI({ dangerouslyAllowBrowser: true }), or a function such as get-openai-key that answers with the key.
 
 **Why it leaks:** Everything the browser runs, every visitor can read. A key there can be copied and used on your bill.
 

@@ -7,6 +7,8 @@ Greenlit 0.6.12 and Meterlock 0.1.4):
 
 - **A new-style secret key (`sb_secret_…`) in the code, in the built app or in a database file now blocks.** Before, only the old kind did, and
   neither was looked for in database files. **If you use the new keys, run the check again.**
+- **A server function that sends a secret key back to its caller now blocks** (`get-openai-key` and the like). The key isn't in the app's code, so
+  nothing pointed at it before.
 - **Fixed: functions protected by Supabase's own sign-in wrapper (`withSupabase`) were blocked** as open, and as an AI bill anyone could run up.
 - **A call only your own server can make** (a scheduled job, a webhook, another function with a secret) is no longer called "any signed-in user".
 - The demo keys that every local Supabase prints no longer block.
