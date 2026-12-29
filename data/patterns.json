@@ -261,7 +261,7 @@
         "scan:service-role-literal",
         "scan:service-role-client"
       ],
-      "detection_note": "Found by name (a service_role key behind a public prefix), by value (a Supabase key whose role is service_role written into code, reported without the value), and by browser code that builds a Supabase client with the service-role key."
+      "detection_note": "Found by name (a service_role key behind a public prefix), by value (a Supabase secret key, old or new, written into code or a database file, reported without the value), and by browser code that builds a Supabase client with the service-role key."
     },
     {
       "id": "env-committed",

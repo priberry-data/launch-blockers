@@ -1,18 +1,18 @@
 {
   "repo": "https://github.com/priberry-data/meterlock",
-  "tag": "v0.1.3",
-  "commit": "0540655b1bbf3c5147078629ddf20db86fd272d2",
+  "tag": "new-keys",
+  "commit": "6e9329ac43523f3536f0b13913efd0b253bcd8dd",
   "license": "Apache-2.0",
   "files": {
-    "analyze.mjs": "14641f4e1ba9ff5f5cc11503f51199318ed8b57cffcfd7cf4913c6e083cb200d",
+    "analyze.mjs": "732f63050b2820695f76d384dc4deccc51a029af9ef5dd1c2c003e70fdc25d3f",
     "browser-keys.mjs": "3f4ea5d2da9b3d72771e6d1a958cc792c1b8d3eeb9f05d27ce5ead196aa35f6e",
     "calls.mjs": "c681db728f1ae7dc02d42690198f3c63d5f5abcc1710f1f3b5a627e2f46c5e0d",
     "frameworks.mjs": "1af192632653ae76b38852ce56a7d1add5b20e36a906da9863cec348bfe20c7e",
-    "guards.mjs": "f9a52e00527dd105baa14782abb7fcec3124dd1bf2373238d88a726bb488ac86",
+    "guards.mjs": "9bb1dc06b1498ec481f3483bde518cc23ce20a754d0c56f5bd0af3d9d663cb7a",
     "key-patterns.mjs": "79d8a2bfdb896601a1e824be41e4b1c0ba5d901ec981e0cf709799c0e7f8b2d7",
     "payload.mjs": "419275a333d281c70f02e0170f9dfd237dfd0bff62df640dc685e492cb73844a",
     "project.mjs": "6d0ea9edb524f5bdcffdecd867f93740fde65eb1b056814570cb04cea01e4562",
-    "reach.mjs": "6273983b13eee8303099e68842739436cbfefaa33e30115bc07c7042922bdf39",
+    "reach.mjs": "b8e5103a8c174e69373f743becd235e6678753923fc671365e5dd79340203cf8",
     "structure.mjs": "daacf340c309d43198388fb0efc1a72b179ae9ef9db42b410e818a6ed74bc5c4"
   }
 }

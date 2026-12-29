@@ -29,7 +29,7 @@ Follow these rules before you write or change any code in this project. If a req
 
 ### Server code
 
-- In any function that uses the `service_role` key, never trust a user id, email or role sent in the request body, query or headers. Get the user from the verified token (`supabase.auth.getUser()`) and check they own the row before reading or writing it.
+- In any function that uses the `service_role` or `sb_secret_` key, never trust a user id, email or role sent in the request body, query or headers. Get the user from the verified token (`supabase.auth.getUser()`) and check they own the row before reading or writing it.
 - Every edge function checks the caller is signed in, unless it is meant to be public. Payment webhooks verify the provider's signature before doing anything.
 - Access checks run on the server or in the database. Hiding a button in the browser is not an access check.
 - Before launch, run `npx launch-blockers check` and fix every blocker it reports.

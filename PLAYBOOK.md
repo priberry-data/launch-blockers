@@ -126,7 +126,7 @@ Every pattern below is tied to a dated public incident or study, or to the platf
 <a id="6-service-role-in-frontend"></a>
 ## 6. The Supabase service_role (secret) key in the browser
 
-**Severity:** critical · **Where:** Supabase · **Detection:** found by `launch-blockers check` (Found by name (a service_role key behind a public prefix), by value (a Supabase key whose role is service_role written into code, reported without the value), and by browser code that builds a Supabase client with the service-role key.)
+**Severity:** critical · **Where:** Supabase · **Detection:** found by `launch-blockers check` (Found by name (a service_role key behind a public prefix), by value (a Supabase secret key, old or new, written into code or a database file, reported without the value), and by browser code that builds a Supabase client with the service-role key.)
 
 **What it looks like:** VITE_SUPABASE_SERVICE_ROLE_KEY, or createClient(url, serviceRoleKey) in a component.
 

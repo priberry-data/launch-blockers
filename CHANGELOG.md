@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.6
+
+Supabase plans to deprecate its `anon` and `service_role` keys in early 2027. The check and the deploy guard now know the new ones (with
+Greenlit 0.6.12 and Meterlock 0.1.4):
+
+- **A new-style secret key (`sb_secret_…`) in the code, in the built app or in a database file now blocks.** Before, only the old kind did, and
+  neither was looked for in database files. **If you use the new keys, run the check again.**
+- **Fixed: functions protected by Supabase's own sign-in wrapper (`withSupabase`) were blocked** as open, and as an AI bill anyone could run up.
+- **A call only your own server can make** (a scheduled job, a webhook, another function with a secret) is no longer called "any signed-in user".
+- The demo keys that every local Supabase prints no longer block.
+
 ## 0.7.5
 
 Every fix prompt was followed word for word on made-up apps. These left a hole open or broke the app, and are corrected (with
