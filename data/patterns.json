@@ -235,7 +235,8 @@
         "scan:key-in-code",
         "scan:ai-in-browser",
         "scan:google-key",
-        "scan:key-returned"
+        "scan:key-returned",
+        "scan:key-in-build"
       ]
     },
     {
