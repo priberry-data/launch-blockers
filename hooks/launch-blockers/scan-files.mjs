@@ -572,7 +572,10 @@ const SDK_SECRET = sdkGate("secret");
 // itself: not !!key, key.length, or a key handed to another call inside the answer.
 const SENT_SECRET = new RegExp(`(?:SERVICE_ROLE|SUPABASE_SECRET|SECRET_ACCESS)_KEYS?$|(?:^|_)SECRET(?:_KEY|_TOKEN)?$|PRIVATE_KEY$|BEARER_TOKEN$|SERVICE_ACCOUNT|PASSWORD$|(?:DATABASE|DB|POSTGRES|REDIS)_URL$|MONGODB_URI$|(?:^|_)(?:${PAID})(?:_|$)[A-Z0-9_]*(?:KEY|TOKEN)$|^(?:${PAID})_?(?:API)?_?KEY$`);
 const SENT_ON_PURPOSE = /PUBLISHABLE|_PK(?:_|$)|PUBLIC|ANON|CLIENT_ID|SITE_KEY|APP_ID|PROJECT_ID|MEASUREMENT|STOREFRONT|MAPS?(?:_|$)|MAPBOX|SEARCH_(?:ONLY|KEY)|VAPID_KEY|TEMP|EPHEMERAL|SHORT_LIVED|CLIENT_TOKEN|^(?:RAZORPAY|STRIPE|PADDLE|PAYPAL)_KEY$/;
-const isSentSecret = (n) => SENT_SECRET.test(n) && !SENT_ON_PURPOSE.test(n);
+// Probably secret, but some services make keys with these names for the page: a warning, never a block.
+const SENT_MAYBE = /(?:^|_)(?:API_KEY|API_TOKEN|ACCESS_TOKEN|AUTH_TOKEN)$/;
+const PAGE_SERVICES = /FIREBASE|POSTHOG|AMPLITUDE|SEGMENT|MIXPANEL|SENTRY|GIPHY|TMDB|ALGOLIA|TINYMCE|INTERCOM|CRISP/;
+const isSentSecret = (n) => (SENT_SECRET.test(n) || (SENT_MAYBE.test(n) && !PAGE_SERVICES.test(n))) && !SENT_ON_PURPOSE.test(n);
 const ENV_READ = "(?:Deno\\s*\\.\\s*env\\s*\\.\\s*get\\(\\s*[\"'`]([A-Z0-9_]{3,80})[\"'`]\\s*\\)|(?:process|import\\.meta|Bun|c|ctx|context)\\s*\\.\\s*env\\s*(?:\\.\\s*([A-Z0-9_]{3,80})\\b|\\[\\s*[\"'`]([A-Z0-9_]{3,80})[\"'`]\\s*\\])|(?<![\\w.$])env\\s*\\.\\s*([A-Z0-9_]{3,80})\\b)";
 const ANSWER_CALL = /\bnew\s+Response\s*\(|\b(?:Next)?Response\s*\.\s*json\s*\(|\b(?:res|response|reply)\s*(?:\.\s*status\s*\(\s*\d{3}\s*\)\s*)?\.\s*(?:json|send|end)\s*\(|\bc\s*\.\s*(?:json|text|body)\s*\(|(?<![\w.$])json\s*\(/g;
 const MAX_ANSWERS = 300, MAX_ANSWER = 3000; // answers read in one file, and characters read of each
@@ -583,9 +586,12 @@ export function returnedSecret(code) {
   const holds = (v, env) => {
     const had = vars.get(v);
     if (!had) vars.set(v, { env, n: 1 });
-    else if (had.env === env) had.n++;
+    else {
+      had.n++;
+      if (!SENT_SECRET.test(had.env) && SENT_SECRET.test(env)) had.env = env;
+    }
   };
-  for (const m of code.matchAll(new RegExp(`\\b(?:const|let|var)\\s+([A-Za-z_$][\\w$]{0,60})\\s*(?::\\s*[\\w |]{1,40})?=\\s*(?:JSON\\.parse\\(\\s*)?${ENV_READ}`, "g"))) {
+  for (const m of code.matchAll(new RegExp(`(?<![\\w$.])([A-Za-z_$][\\w$]{0,60})\\s{0,20}(?::\\s{0,20}[\\w |]{1,40})?=\\s*(?:JSON\\.parse\\(\\s*)?${ENV_READ}`, "g"))) {
     const env = m[2] ?? m[3] ?? m[4] ?? m[5];
     // What follows must leave the value as it is: nothing, "!", a cast or an empty default.
     if (isSentSecret(env) && /^(?!\s*\)?\s*!?\s*(?:\?(?!\?)|&&|[.[+*/%<>=-]))\s*\)?\s*(?:!|as\s+string\b)?\s*(?:(?:\?\?|\|\|)\s*["'`]{2})?\s*(?:\)?\s*(?:;|,|\n|$))/.test(code.slice(m.index + m[0].length, m.index + m[0].length + 120))) holds(m[1], env);
@@ -597,14 +603,17 @@ export function returnedSecret(code) {
     }
   // A name that also stands for something else in the file, or is a callback's parameter, may not be the secret where it is sent.
   if (vars.size) {
-    const declared = new Map();
-    for (const m of code.matchAll(/\b(?:const|let|var)\s{1,20}([A-Za-z_$][\w$]*)/g)) if (vars.has(m[1])) declared.set(m[1], (declared.get(m[1]) ?? 0) + 1);
-    for (const [v, n] of declared) if (n > vars.get(v).n) vars.delete(v);
+    // Every value the name is given, but for "nothing yet" (let k; let k = null), must be a secret counted above.
+    const given = new Map();
+    for (const m of code.matchAll(/(?<![\w$.])([A-Za-z_$][\w$]*)\s{0,20}(?::\s{0,20}[\w |]{1,40})?=(?![=>]|\s{0,20}(?:undefined|null|""|'')\s{0,20}(?:[;,\n)]|$))/g)) if (vars.has(m[1])) given.set(m[1], (given.get(m[1]) ?? 0) + 1);
+    for (const [v, n] of given) if (n > vars.get(v).n) vars.delete(v);
+    // const { key } = row, or a function's own parameter called key.
+    for (const m of code.matchAll(/(?:\b(?:const|let|var)\s{1,20}[{[]([^{}=;]{1,400})[}\]]\s{0,20}=(?!\s{0,20}(?:process|c|ctx|context)\s*\.\s*env\b)|\bfunction\b[^(){}]{0,80}\(([^()]{1,400})\))/g)) for (const w of (m[1] ?? m[2]).match(/[A-Za-z_$][\w$]*/g) ?? []) vars.delete(w);
     for (const m of code.matchAll(/(?<![\w$.])([A-Za-z_$][\w$]*)\s{0,20}(?:,\s{0,20}\w{1,60}\s{0,20})?\)?\s{0,20}=>/g)) vars.delete(m[1]);
   }
-  let answers = 0;
+  let answers = 0, maybe = null;
   for (const m of code.matchAll(ANSWER_CALL)) {
-    if (++answers > MAX_ANSWERS) return null;
+    if (++answers > MAX_ANSWERS) break;
     const from = m.index + m[0].length;
     const end = Math.min(code.length, from + MAX_ANSWER);
     // Every place in the answer that isn't inside another call (JSON.stringify aside) or a quoted string.
@@ -635,18 +644,22 @@ export function returnedSecret(code) {
       open += calls.every(Boolean) ? c : " ";
       if (c === ")") calls.pop();
     }
-    const whole = (at, len) => /(?:^|[:,{([?]|\$\{|=>|\|\||\?\?)\s*$/.test(open.slice(Math.max(0, at - 12), at)) && /^\s*!?\s*(?:$|[,})\]]|(?:\?\?|\|\|)\s)/.test(open.slice(at + len, at + len + 12));
+    const whole = (at, len) => /(?:^|[:,{([?]|\$\{|=>|\|\||\?\?)\s{0,300}$/.test(open.slice(Math.max(0, at - 300), at)) && /^\s*!?\s*(?:$|[,})\]]|(?:\?\?|\|\|)\s)/.test(open.slice(at + len, at + len + 300));
     for (const x of open.matchAll(new RegExp(ENV_READ, "g"))) {
       const env = x[1] ?? x[2] ?? x[3] ?? x[4];
-      if (isSentSecret(env) && whole(x.index, x[0].length)) return { name: env, index: m.index };
+      if (!isSentSecret(env) || !whole(x.index, x[0].length)) continue;
+      if (SENT_SECRET.test(env)) return { name: env, index: m.index, sure: true };
+      maybe ??= { name: env, index: m.index, sure: false };
     }
     if (vars.size)
       for (const x of open.matchAll(/(?<![\w$.])[A-Za-z_$][\w$]*/g)) {
         const v = vars.get(x[0]);
-        if (v && whole(x.index, x[0].length)) return { name: v.env, index: m.index };
+        if (!v || !whole(x.index, x[0].length)) continue;
+        if (SENT_SECRET.test(v.env)) return { name: v.env, index: m.index, sure: true };
+        maybe ??= { name: v.env, index: m.index, sure: false };
       }
   }
-  return null;
+  return maybe;
 }
 
 // "Each user reaches their own rows" is the wrong lock for a row the user must not edit: it would let them promote or pay themselves.
@@ -1082,8 +1095,8 @@ function scanPass(input, opts, doPass) {
         const line = lineAt(sent.index), signedIn = CHECKS_USER.test(code), db = /SERVICE_ROLE|SUPABASE_SECRET/.test(sent.name);
         const front = !signedIn && !/(^|\/)supabase\//.test(name) && [...files.keys()].some((f) => /(^|\/)(middleware|proxy)\.[jt]s$/.test(f));
         const who = signedIn ? "Everyone who can sign in" : front ? "Unless your middleware asks for a sign-in first, anyone who finds its address" : "Anyone who finds its address";
-        const severity = signedIn ? (/\badmin\b|is_?admin/i.test(code) ? "medium" : "high") : front ? "high" : "critical";
-        add({ id: `scan:key-returned:${name}`, severity, where: `${name}:${line}`, title: `A server function sends the secret ${sent.name} to its caller`, why: `The key is kept on the server, but this function answers with it. ${who} can call the function and take the key${db ? ", which skips every Row Level Security rule" : ""}. It never shows up in the app's own code, so it looks safe.`, fix: "Do the work that needs the key inside the function and send back only the result.", first: db ? `If this has been deployed, treat the key as public. Change the function first, or it hands out the new key too. ${SERVICE_ROLE_STEPS}` : "If this has been deployed, treat the key as public. Once the function no longer sends it, make a new key, put it on the server, then revoke the old one the same day. In the other order, the function hands out the new key too.", prompt: `${name} line ${line} sends the secret ${sent.name} back to whoever calls it. Don't show me the value. First find every place in my app that calls this function and what it does with the key. Then move that work into a server function: it checks that the caller is signed in and allowed, uses the key itself, limits how often one person can call it, and sends back only the result. Change the app to use it, and remove the answer that contains the key. If the browser has to talk to the provider directly (live voice, for example), use the provider's short-lived tokens instead, made for one signed-in person. If only my own servers need this function, tell me before changing anything. Once that is live, remind me to replace the key: new key on the server first, then revoke the old one.` });
+        const severity = !sent.sure ? "medium" : signedIn ? (/\badmin\b|is_?admin/i.test(code) ? "medium" : "high") : front ? "high" : "critical";
+        add({ id: `scan:key-returned:${name}`, severity, where: `${name}:${line}`, title: `A server function sends ${sent.sure ? "the secret " : ""}${sent.name} to its caller`, why: `The key is kept on the server, but this function answers with it. ${who} can call the function and take the key${db ? ", which skips every Row Level Security rule" : ""}. It never shows up in the app's own code, so it looks safe.${sent.sure ? "" : " Some services make keys that are meant for the page. If this is one, it's fine."}`, fix: "Do the work that needs the key inside the function and send back only the result.", first: db ? `If this has been deployed, treat the key as public. Change the function first, or it hands out the new key too. ${SERVICE_ROLE_STEPS}` : "If this has been deployed, treat the key as public. Once the function no longer sends it, make a new key, put it on the server, then revoke the old one the same day. In the other order, the function hands out the new key too.", prompt: `${name} line ${line} sends ${sent.sure ? "the secret " : ""}${sent.name} back to whoever calls it. Don't show me the value.${sent.sure ? "" : " Check first whether the provider makes this key for use in web pages; if it does, tell me and change nothing."} First find every place in my app that calls this function and what it does with the key. Then move that work into a server function: it checks that the caller is signed in and allowed, uses the key itself, limits how often one person can call it, and sends back only the result. Change the app to use it, and remove the answer that contains the key. If the browser has to talk to the provider directly (live voice, for example), use the provider's short-lived tokens instead, made for one signed-in person. If only my own servers need this function, tell me before changing anything. Once that is live, remind me to replace the key: new key on the server first, then revoke the old one.` });
       }
     }
     // The service_role key used in browser code, by name.
